@@ -69,7 +69,7 @@ Pick Tweak（模组 id `picktweak`）扩展了 Minecraft 原版的中键拾取�
 | 玩家 | 带皮肤数据的玩家头颅 |
 | 生物 | 常见生物默认给头颅（僵尸 → 僵尸头、骷髅 → 骷髅头等，`preferEntityHeads` 默认开）；其余生物给对应刷怪蛋，没有刷怪蛋的退回原版拾取物 |
 | 刷怪笼（普通 / 试炼） | 刷怪笼物品，并附带上刷怪笼的方块实体 NBT（生物类型 / SpawnPotentials 等，受服务端 `allowIncludeData` 约束） |
-| 物品展示框 / 画作 | 展示框 / 画作本体物品 |
+| 物品展示框（空）/ 画作 | 展示框 / 画作本体物品；框内有物品时提取框内物品（见 3.2） |
 | 下落中的方块 | 落地后会变成的方块物品（而不是空气）；Ctrl 时附带方块状态 |
 | 太阳 / 月亮 | 光源方块（`sunItem` / `moonItem` 默认均为 `minecraft:light`），需要服务端且 `allowCelestial = true`；若主手 / 副手正持光源方块，则循环光照等级 0..15（15 → 0）并在聊天栏提示等级 |
 
@@ -80,6 +80,8 @@ Pick Tweak（模组 id `picktweak`）扩展了 Minecraft 原版的中键拾取�
 | **Ctrl + 中键** | 把目标数据写进物品（带 NBT 的物品名称下方显示紫色 `+NBT` 副标题），复制 NBT 到剪贴板需开启 `blockPickerCopyNbt`（默认关闭）：方块 → 方块实体 NBT；生物 → 对应刷怪蛋 + `minecraft:entity_data`（生命值 / 装备 / AI 状态等，放下即生成同样状态的生物）；盔甲架 → 盔甲架物品 + `entity_data`（姿势 / 装备）；展示框 → 展示框物品 + `entity_data`（框内物品 / 旋转 / 隐形 / 固定）；画作 → 画作物品 + `painting_variant`（确切变种）；玩家 → 带皮肤玩家头颅；无刷怪蛋的实体退回其拾取物品并尽量附带 `entity_data` |
 | **Alt + 中键** | 把方块状态写进物品的 `minecraft:block_state` 组件（楼梯朝向、营火点燃、台阶类型等，放下可还原），物品名称下方显示紫色 `+State` 副标题；同时把状态文本（如 `facing=north,half=top`）复制到剪贴板 |
 | **Ctrl + Alt + 中键** | 同时附加方块实体 NBT 与方块状态 |
+
+- **物品展示框（框内有物品）**：普通中键提取框内物品（干净副本，不带 NBT）；Ctrl 中键仍是展示框实体 + `entity_data`；Alt 中键提取框内物品 + NBT（完整副本）。框内为空时按普通实体处理。
 
 - 刷怪笼即使不按 Ctrl 也会尽量带上方块实体 NBT（受服务端 `allowIncludeData` 约束）；下落的方块仅在 Ctrl 时附带方块状态。
 - `entity_data` 中会剔除坐标 / 速度 / UUID / 朝向等「放置时才决定」的字段，放下实体不会瞬移到旧位置。

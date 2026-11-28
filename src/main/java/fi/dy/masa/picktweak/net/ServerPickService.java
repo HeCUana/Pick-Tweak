@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -195,6 +196,51 @@ public final class ServerPickService {
 		if (stack.isEmpty()) {
 			return;
 		}
+		give(player, stack);
+	}
+
+	/**
+	 * 拾取物品展示框（含发光展示框）里显示的物品。
+	 *
+	 * <p>普通中键：只取物品本身（等价于全新的一件该物品，不带框内的 NBT / 组件）；
+	 * Ctrl / Alt 中键：取框内物品的完整副本（保留 NBT / 组件）。</p>
+	 */
+	public static void handlePickFrameItem(ServerPlayer player, int entityId, boolean includeNbt) {
+		if (!allowRequest(player)) {
+			return;
+		}
+
+		ServerLevel level = player.level();
+		PbpServerConfig config = PbpServerConfig.get();
+		Entity entity = level.getEntity(entityId);
+
+		if (!(entity instanceof ItemFrame frame)) {
+			return;
+		}
+		if (!player.isWithinEntityInteractionRange(entity, config.maxEntityPickDistance)) {
+			return;
+		}
+
+		ItemStack displayed = frame.getItem();
+
+		if (displayed.isEmpty()) {
+			return;
+		}
+
+		ItemStack stack;
+
+		if (includeNbt && config.allowIncludeData) {
+			// 带 NBT：框内物品的完整副本（保留自定义名称、附魔、组件等）
+			stack = displayed.copy();
+		} else {
+			// 普通提取：只取物品本身，不带框内的 NBT / 组件
+			stack = new ItemStack(displayed.getItem());
+		}
+
+		if (stack.isEmpty()) {
+			return;
+		}
+
 		give(player, stack);
 	}
 

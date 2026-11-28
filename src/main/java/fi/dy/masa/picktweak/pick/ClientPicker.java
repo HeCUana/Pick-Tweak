@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.level.block.state.BlockState;
@@ -101,7 +102,24 @@ public final class ClientPicker {
 				return false;
 			}
 
-			return pickEntity(mc, entityResult.getEntity(), config, ctrl);
+			Entity entity = entityResult.getEntity();
+
+			// 物品展示框：
+			//   普通中键 → 框内物品（干净副本，不带 NBT）
+			//   Ctrl     → 展示框实体本身 + NBT（entity_data 完整保留框内物品）
+			//   Alt      → 框内物品 + NBT（完整副本）
+			if (entity instanceof ItemFrame frame && !frame.getItem().isEmpty()) {
+				if (ctrl) {
+					return pickEntity(mc, entity, config, true);
+				}
+
+				boolean includeNbt = alt;
+				ClientPlayNetworking.send(new PbpPayloads.PickFrameItem(entity.getId(), includeNbt));
+				feedback(config, frame.getItem().getHoverName().getString(), includeNbt, false);
+				return true;
+			}
+
+			return pickEntity(mc, entity, config, ctrl);
 		}
 
 		// 什么都没瞄到：看看是不是指着太阳 / 月亮（这个只有服务端能做）。

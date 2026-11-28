@@ -21,6 +21,7 @@ public final class PbpPayloads {
 
 	public static final Identifier PICK_BLOCK_ID = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "pick_block");
 	public static final Identifier PICK_ENTITY_ID = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "pick_entity");
+	public static final Identifier PICK_FRAME_ITEM_ID = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "pick_frame_item");
 	public static final Identifier GIVE_TOOL_ID = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "give_tool");
 	public static final Identifier PICK_CELESTIAL_ID = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "pick_celestial");
 	public static final Identifier RELOAD_ID = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "reload");
@@ -50,6 +51,20 @@ public final class PbpPayloads {
 
 		@Override
 		public CustomPacketPayload.Type<PickEntity> type() {
+			return TYPE;
+		}
+	}
+
+	/** 拾取物品展示框里显示的物品（includeNbt 为 true 时保留完整 NBT / 组件）。 */
+	public record PickFrameItem(int entityId, boolean includeNbt) implements CustomPacketPayload {
+		public static final CustomPacketPayload.Type<PickFrameItem> TYPE = new CustomPacketPayload.Type<>(PICK_FRAME_ITEM_ID);
+		public static final StreamCodec<RegistryFriendlyByteBuf, PickFrameItem> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, PickFrameItem::entityId,
+				ByteBufCodecs.BOOL, PickFrameItem::includeNbt,
+				PickFrameItem::new);
+
+		@Override
+		public CustomPacketPayload.Type<PickFrameItem> type() {
 			return TYPE;
 		}
 	}

@@ -40,6 +40,7 @@ public final class PbpServerNetworking {
 		// 通道类型：客户端与服务端都要注册，客户端的 canSend() 依赖它
 		PayloadTypeRegistry.serverboundPlay().register(PbpPayloads.PickBlock.TYPE, PbpPayloads.PickBlock.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PbpPayloads.PickEntity.TYPE, PbpPayloads.PickEntity.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PbpPayloads.PickFrameItem.TYPE, PbpPayloads.PickFrameItem.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PbpPayloads.GiveTool.TYPE, PbpPayloads.GiveTool.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PbpPayloads.PickCelestial.TYPE, PbpPayloads.PickCelestial.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PbpPayloads.Reload.TYPE, PbpPayloads.Reload.CODEC);
@@ -56,6 +57,12 @@ public final class PbpServerNetworking {
 					ServerPlayer player = context.player();
 					context.server().execute(() -> ServerPickService.handlePickEntity(
 							player, payload.entityId(), payload.includeData()));
+				});
+		ServerPlayNetworking.registerGlobalReceiver(PbpPayloads.PickFrameItem.TYPE,
+				(payload, context) -> {
+					ServerPlayer player = context.player();
+					context.server().execute(() -> ServerPickService.handlePickFrameItem(
+							player, payload.entityId(), payload.includeNbt()));
 				});
 		ServerPlayNetworking.registerGlobalReceiver(PbpPayloads.GiveTool.TYPE,
 				(payload, context) -> {
