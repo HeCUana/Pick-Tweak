@@ -1,6 +1,6 @@
 # Pick Tweak
 
-当前版本 **1.0.5**，对应 Minecraft 26.3 / Fabric。
+当前版本 **1.0.6**，对应 Minecraft 26.3 / Fabric。
 
 这个模组围绕中键拾取做文章。隔着距离就能拾方块和实体；按 Ctrl 时把实体数据或方块实体 NBT 写进物品，按 Alt 时写方块状态。V 键复制目标 ID，G 键帮你挑工具或武器。另外几件小事也顺手做了：火给打火石，刷怪笼带上 NBT，下落中的方块给落地后的方块，瞄太阳或月亮时循环光源等级。拾取结果由服务端算，客户端可以选装 MaLiLib 来开配置面板和改键。
 
@@ -13,7 +13,7 @@
 
 ## 安装
 
-服务端和客户端都放 `picktweak-1.0.5.jar`；客户端可以再装 MaLiLib 和 Mod Menu。
+服务端和客户端都放 `picktweak-1.0.6.jar`；客户端可以再装 MaLiLib 和 Mod Menu。
 
 服务端管权威拾取：校验距离、算 NBT 和状态、发物品。客户端管输入和界面，也管不需要服务端的那部分，比如 ID / NBT / 状态复制、创造物品栏注入。
 
@@ -103,7 +103,7 @@ Axiom 也会往中键拾取里加自己的逻辑（编辑器拾取、builder 工
 ## 构建
 
 ```bash
-./gradlew build     # 产物：build/libs/picktweak-1.0.5.jar
+./gradlew build     # 产物：build/libs/picktweak-1.0.6.jar
 ./gradlew smoke     # 冒烟测试，不启动游戏
 ```
 

@@ -63,6 +63,10 @@ public final class PbpOverrides {
 			JsonObject root = JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8)).getAsJsonObject();
 			readSection(root, "blocks", BLOCK_OVERRIDES);
 			readSection(root, "entities", ENTITY_OVERRIDES);
+			if (removeIncorrectBuiltInMappings(root)) {
+				Files.writeString(path, GSON.toJson(root), StandardCharsets.UTF_8);
+				LOGGER.info("[{}] 已清理旧版错误的默认拾取映射", Reference.MOD_NAME);
+			}
 		} catch (Exception e) {
 			LOGGER.warn("[{}] 读取 overrides 文件失败：{}", Reference.MOD_NAME, e.toString());
 		}
@@ -99,18 +103,42 @@ public final class PbpOverrides {
 		}
 	}
 
+	/**
+	 * 清理旧版随包写入的两条错误示例映射。只删除完全匹配的旧默认值，
+	 * 不覆盖用户自行修改过的自定义映射。
+	 *
+	 * @return 是否有映射被清理
+	 */
+	public static boolean removeIncorrectBuiltInMappings(JsonObject root) {
+		boolean changed = false;
+		changed |= removeExactMapping(root, "blocks", "minecraft:iron_block", "minecraft:iron_ingot");
+		changed |= removeExactMapping(root, "entities", "minecraft:pig", "minecraft:porkchop");
+		if (changed) {
+			BLOCK_OVERRIDES.remove("minecraft:iron_block", "minecraft:iron_ingot");
+			ENTITY_OVERRIDES.remove("minecraft:pig", "minecraft:porkchop");
+		}
+		return changed;
+	}
+
+	private static boolean removeExactMapping(JsonObject root, String section, String key, String wrongValue) {
+		if (root == null || !root.has(section) || !root.get(section).isJsonObject()) {
+			return false;
+		}
+		JsonObject mappings = root.getAsJsonObject(section);
+		if (mappings.has(key) && mappings.get(key).isJsonPrimitive()
+				&& wrongValue.equals(mappings.get(key).getAsString())) {
+			mappings.remove(key);
+			return true;
+		}
+		return false;
+	}
+
 	private static void writeDefault() {
 		try {
 			Files.createDirectories(path.getParent());
 			JsonObject root = new JsonObject();
-
-			JsonObject blocks = new JsonObject();
-			blocks.addProperty("minecraft:iron_block", "minecraft:iron_ingot");
-			root.add("blocks", blocks);
-
-			JsonObject entities = new JsonObject();
-			entities.addProperty("minecraft:pig", "minecraft:porkchop");
-			root.add("entities", entities);
+			root.add("blocks", new JsonObject());
+			root.add("entities", new JsonObject());
 
 			Files.writeString(path, GSON.toJson(root), StandardCharsets.UTF_8);
 		} catch (IOException e) {

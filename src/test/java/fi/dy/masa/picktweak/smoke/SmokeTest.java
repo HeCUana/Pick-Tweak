@@ -202,6 +202,26 @@ public class SmokeTest {
 			System.out.println("    (skipped ItemStack construction: vanilla data pack is not loaded in a bare JVM)");
 		}
 
+		// 4b. 清理旧版错误的内置映射，但保留用户自定义的其它映射
+		var legacyRoot = com.google.gson.JsonParser.parseString("""
+				{"blocks":{"minecraft:iron_block":"minecraft:iron_ingot","minecraft:chest":"minecraft:barrel"},
+				 "entities":{"minecraft:pig":"minecraft:porkchop","minecraft:zombie":"minecraft:zombie_spawn_egg"}}
+				""").getAsJsonObject();
+		boolean cleaned = PbpOverrides.removeIncorrectBuiltInMappings(legacyRoot);
+		check("legacy wrong block/entity mappings removed", cleaned
+				&& !legacyRoot.getAsJsonObject("blocks").has("minecraft:iron_block")
+				&& !legacyRoot.getAsJsonObject("entities").has("minecraft:pig"), legacyRoot.toString());
+		check("custom override mappings preserved",
+				"minecraft:barrel".equals(legacyRoot.getAsJsonObject("blocks").get("minecraft:chest").getAsString())
+				&& "minecraft:zombie_spawn_egg".equals(legacyRoot.getAsJsonObject("entities").get("minecraft:zombie").getAsString()),
+				legacyRoot.toString());
+		var userMappings = com.google.gson.JsonParser.parseString(
+				"{\"blocks\":{\"minecraft:iron_block\":\"minecraft:diamond_block\"},\"entities\":{\"minecraft:pig\":\"minecraft:cod\"}}")
+				.getAsJsonObject();
+		check("user-customized iron/pig mappings preserved", !PbpOverrides.removeIncorrectBuiltInMappings(userMappings)
+				&& userMappings.getAsJsonObject("blocks").has("minecraft:iron_block")
+				&& userMappings.getAsJsonObject("entities").has("minecraft:pig"), userMappings.toString());
+
 		// 5. 工具 / 武器种类
 		check("tool kinds", ToolPicker.TOOL_KINDS.size() == 9, ToolPicker.TOOL_KINDS.toString());
 		check("weapon kinds", ToolPicker.WEAPON_KINDS.size() == 6, ToolPicker.WEAPON_KINDS.toString());

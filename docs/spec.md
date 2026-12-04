@@ -1,7 +1,7 @@
 # Pick Tweak — 功能文档
 
 > 双端拾取增强：服务端权威校验与发放，客户端负责输入、界面与纯客户端功能。
-> 适用版本：Minecraft 26.3 / Fabric（1.0.5）。
+> 适用版本：Minecraft 26.3 / Fabric（1.0.6）。
 
 ---
 
@@ -318,18 +318,12 @@ NBT 输出由配置项 `includeNbt` 与 NBT 修饰键异或决定：默认 `incl
 ### 10.5 自定义映射（`picktweak-overrides.json`）
 
 两端（客户端 / 服务端）各自读取同格式的映射文件，优先级高于所有内置拾取规则。
-文件缺失时会自动写入模板（铁块 → 铁锭、猪 → 猪排），修改后用 `/pbp reload` 重载（服务端需 OP）。
+文件缺失时会自动写入空映射模板。映射优先级高于内置拾取规则；请仅在确实需要改变原版拾取结果时自行添加，修改后用 `/pbp reload` 重载（服务端需 OP）。旧版本自动生成的“铁块 → 铁锭”和“猪 → 猪排”错误示例会在加载时自动清理。
 
 ```json
 {
-  "blocks": {
-    "minecraft:iron_block": "minecraft:iron_ingot",
-    "minecraft:chest": "minecraft:chest[minecraft:custom_name={\"text\":\"Demo\"}]"
-  },
-  "entities": {
-    "minecraft:pig": "minecraft:porkchop",
-    "minecraft:zombie": "minecraft:zombie_spawn_egg"
-  }
+  "blocks": {},
+  "entities": {}
 }
 ```
 
