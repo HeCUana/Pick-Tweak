@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - ".github/workflows/release-1.0.6.yml"
+      - "src/test/java/fi/dy/masa/picktweak/smoke/SmokeTest.java"
+      - "src/main/java/fi/dy/masa/picktweak/net/PbpOverrides.java"
   workflow_dispatch:
 
 permissions:
