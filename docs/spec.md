@@ -34,6 +34,8 @@ Pick Tweak（模组 id `picktweak`）扩展了 Minecraft 原版的中键拾取�
 2. 命中方块 / 实体后，客户端发送拾取请求（方块：位置 + 是否附带数据 / 状态；实体：实体 id + 是否附带数据）。
 3. 服务端先过每玩家的令牌桶限流（`rateLimitPerSecond`），超速请求被静默丢弃。
 4. 再校验：目标所在区块已加载、距离不超过 `maxPickDistance` / `maxEntityPickDistance`、`allowIncludeData` / `allowStateProperties` 是否允许附带数据、天体请求是否允许（`allowCelestial`）。
+射线规则：水 / 岩浆可作为流体桶拾取目标，但流体表面不作为实体遮挡物；若视线命中水中的可拾取生物，优先拾取生物（除非被实心方块挡住）。
+
 5. 服务端计算结果：先查 `picktweak-overrides.json` 自定义映射（支持完整物品 JSON / SNBT 与 NBT），再按内置规则生成物品——火 → 打火石、刷怪笼 → 带方块实体 NBT、流体 → 桶（客户端 `blockPickerPickFluids` 开启；创造模式无需服务端额外许可，生存模式还需服务端 `pickFluids` 许可）、下落方块 → 方块物品、头颅 / 刷怪蛋 / 原版拾取物等；按住 Ctrl 时写入方块实体 NBT（方块）或 `minecraft:entity_data` / `painting_variant`（实体），按住 Alt 时把方块状态写入 `minecraft:block_state` 组件。
 6. 服务端把物品交给玩家：背包里已有完全相同的物品则直接切换；否则按 `giveInSurvival` 与创造模式决定是否真正发放（发放时同步手持槽位与背包）。
 7. 客户端按 `showPickFeedback` 决定是否在聊天栏提示。
@@ -331,7 +333,7 @@ NBT 输出由配置项 `includeNbt` 与 NBT 修饰键异或决定：默认 `incl
 
 | 写法 | 示例 |
 |---|---|
-| 纯物品 ID | `minecraft:iron_ingot` |
+| 纯物品 ID | `minecraft:diamond_sword` |
 | ID + 组件 | `minecraft:stone[minecraft:custom_name={"text":"Demo"}]`（多个组件用顶层逗号分隔） |
 | 完整物品 JSON / SNBT | `{"id":"minecraft:spawner","count":1,"components":{...}}`（JSON），或对应 SNBT（`{id:"minecraft:spawner",...}`） |
 
@@ -390,4 +392,4 @@ NBT 输出由配置项 `includeNbt` 与 NBT 修饰键异或决定：默认 `incl
 
 ---
 
-*本文档描述 1.0.5 的功能行为，命令、配置项与默认值以实际生成的配置文件为准。*
+*本文档对应 Pick Tweak 1.0.7；流体拾取的创造 / 生存模式许可差异以本版说明为准，命令、配置项与默认值以实际生成的配置文件为准。*
