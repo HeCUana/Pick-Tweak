@@ -112,8 +112,17 @@ public final class ServerPickService {
 		}
 	}
 
+	/**
+	 * 判断是否允许把流体拾取为桶。客户端开关必须开启；创造模式不要求服务端额外许可，
+	 * 生存模式则仍要求管理员开启服务端 pickFluids。
+	 */
+	public static boolean isFluidPickAllowed(boolean clientPickFluids, boolean creative, boolean serverPickFluids) {
+		return clientPickFluids && (creative || serverPickFluids);
+	}
+
 	/** 处理拾取方块的请求。 */
-	public static void handlePickBlock(ServerPlayer player, BlockPos pos, boolean includeData, boolean includeState) {
+	public static void handlePickBlock(ServerPlayer player, BlockPos pos, boolean includeData, boolean includeState,
+			boolean clientPickFluids) {
 		if (!allowRequest(player)) {
 			return;
 		}
@@ -139,7 +148,8 @@ public final class ServerPickService {
 			// 火 / 灵魂火 → 打火石
 			stack = BlockItems.firePickItem(state);
 		}
-		if (stack.isEmpty() && config.pickFluids) {
+		// 客户端开关始终由玩家控制；创造模式允许直接拾取，生存模式仍需服务端管理员许可。
+		if (stack.isEmpty() && isFluidPickAllowed(clientPickFluids, player.hasInfiniteMaterials(), config.pickFluids)) {
 			// 流体（和粉雪）拾取成装满的桶
 			stack = BlockItems.fluidBucket(state);
 		}
