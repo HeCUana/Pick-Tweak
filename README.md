@@ -1,6 +1,6 @@
 # Pick Tweak
 
-当前版本 **1.0.6**，对应 Minecraft 26.3 / Fabric。
+当前版本 **1.0.7**，对应 Minecraft 26.3 / Fabric。
 
 这个模组围绕中键拾取做文章。隔着距离就能拾方块和实体；按 Ctrl 时把实体数据或方块实体 NBT 写进物品，按 Alt 时写方块状态。V 键复制目标 ID，G 键帮你挑工具或武器。另外几件小事也顺手做了：火给打火石，刷怪笼带上 NBT，下落中的方块给落地后的方块，瞄太阳或月亮时循环光源等级。拾取结果由服务端算，客户端可以选装 MaLiLib 来开配置面板和改键。
 
@@ -13,7 +13,7 @@
 
 ## 安装
 
-服务端和客户端都放 `picktweak-1.0.6.jar`；客户端可以再装 MaLiLib 和 Mod Menu。
+服务端和客户端都放 `picktweak-1.0.7.jar`；客户端可以再装 MaLiLib 和 Mod Menu。
 
 服务端管权威拾取：校验距离、算 NBT 和状态、发物品。客户端管输入和界面，也管不需要服务端的那部分，比如 ID / NBT / 状态复制、创造物品栏注入。
 
@@ -44,7 +44,7 @@ Ctrl / Alt 复制完的聊天提示默认关，想开就在面板「区块拾取
 - 普通火和灵魂火给打火石；下落中的方块给落地后的方块物品，Ctrl 时带上方块状态。
 - 刷怪笼（普通和试炼）给刷怪笼物品，并带上刷怪笼的方块实体 NBT（生物类型等，受服务端 `allowIncludeData` 约束）。
 - 瞄太阳 / 月亮要服务端装了本模组。默认发光源方块（`sunItem` / `moonItem` 默认都是 `minecraft:light`）。如果主手或副手正拿着光源方块，每次拾取把光照等级往下调一格，0 到 15 循环（15 之后回到 0），聊天栏会报当前等级。
-- 流体拾取成桶默认关。客户端 `blockPickerPickFluids` 和服务端 `pickFluids` 默认都是 `false`，要用再开。
+- 射线拾取会优先选择水中的可拾取生物；水面不再遮挡生物目标。流体拾取成桶默认关闭。客户端 `blockPickerPickFluids` 会随中键请求发送；服务端 `pickFluids` 是管理员侧许可。创造模式只需开启客户端选项即可把水 / 岩浆 / 粉雪拾取成对应桶；生存模式还需服务端 `pickFluids` 许可，并且背包已有对应桶，或服务端开启 `giveInSurvival` 才会凭空发放。
 - 玩家给带皮肤数据的玩家头颅。`picktweak-overrides.json` 支持 ID、`ID[组件=JSON]` 和完整物品 JSON / SNBT，NBT 可以完全自己定，两端都生效。
 
 ## 与 Axiom 共存
@@ -103,7 +103,7 @@ Axiom 也会往中键拾取里加自己的逻辑（编辑器拾取、builder 工
 ## 构建
 
 ```bash
-./gradlew build     # 产物：build/libs/picktweak-1.0.6.jar
+./gradlew build     # 产物：build/libs/picktweak-1.0.7.jar
 ./gradlew smoke     # 冒烟测试，不启动游戏
 ```
 
