@@ -50,7 +50,7 @@ public final class PbpServerNetworking {
 				(payload, context) -> {
 					ServerPlayer player = context.player();
 					context.server().execute(() -> ServerPickService.handlePickBlock(
-							player, payload.pos(), payload.includeData(), payload.includeState()));
+							player, payload.pos(), payload.includeData(), payload.includeState(), payload.pickFluids()));
 				});
 		ServerPlayNetworking.registerGlobalReceiver(PbpPayloads.PickEntity.TYPE,
 				(payload, context) -> {
