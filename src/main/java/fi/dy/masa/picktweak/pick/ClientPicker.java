@@ -152,7 +152,7 @@ public final class ClientPicker {
 				copyBlockState(mc, pos, config);
 			}
 
-			ClientPlayNetworking.send(new PbpPayloads.PickBlock(pos, ctrl, alt));
+			ClientPlayNetworking.send(new PbpPayloads.PickBlock(pos, ctrl, alt, config.pickFluids));
 		} catch (Throwable t) {
 			fi.dy.masa.picktweak.Reference.LOGGER.error("[Pick Tweak] 拾取方块出错", t);
 			return false;
