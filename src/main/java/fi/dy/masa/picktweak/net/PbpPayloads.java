@@ -27,12 +27,13 @@ public final class PbpPayloads {
 	public static final Identifier RELOAD_ID = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "reload");
 
 	/** 拾取方块。 */
-	public record PickBlock(BlockPos pos, boolean includeData, boolean includeState) implements CustomPacketPayload {
+	public record PickBlock(BlockPos pos, boolean includeData, boolean includeState, boolean pickFluids) implements CustomPacketPayload {
 		public static final CustomPacketPayload.Type<PickBlock> TYPE = new CustomPacketPayload.Type<>(PICK_BLOCK_ID);
 		public static final StreamCodec<RegistryFriendlyByteBuf, PickBlock> CODEC = StreamCodec.composite(
 				BlockPos.STREAM_CODEC, PickBlock::pos,
 				ByteBufCodecs.BOOL, PickBlock::includeData,
 				ByteBufCodecs.BOOL, PickBlock::includeState,
+				ByteBufCodecs.BOOL, PickBlock::pickFluids,
 				PickBlock::new);
 
 		@Override
