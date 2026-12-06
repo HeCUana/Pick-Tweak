@@ -36,17 +36,22 @@ public final class ClientRaycast {
 		Vec3 to = from.add(direction.scale(range));
 
 		try {
-			// 包含流体：水 / 岩浆方块才能被瞄准拾取成桶
-			HitResult blockHit = camera.pick(range, partialTicks, true);
-			double blockDistanceSq = blockHit.getLocation().distanceToSqr(from);
+			// 分别计算实体遮挡与流体命中：流体可作为桶拾取目标，但不能像实体碰撞方块一样
+			// 把水中的生物挡在后面。实体只需要被「实心方块」遮挡，不应被水面遮挡。
+			HitResult solidBlockHit = camera.pick(range, partialTicks, false);
+			HitResult fluidAwareBlockHit = camera.pick(range, partialTicks, true);
+			double solidBlockDistanceSq = solidBlockHit.getType() == HitResult.Type.BLOCK
+					? solidBlockHit.getLocation().distanceToSqr(from) : Double.POSITIVE_INFINITY;
 
 			AABB box = camera.getBoundingBox().expandTowards(direction.scale(range)).inflate(1.0D, 1.0D, 1.0D);
 			EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(
 					camera, from, to, box, EntitySelector.CAN_BE_PICKED, range * range);
-			if (entityHit != null && entityHit.getLocation().distanceToSqr(from) < blockDistanceSq) {
+			if (entityHit != null && entityHit.getLocation().distanceToSqr(from) < solidBlockDistanceSq) {
 				return entityHit;
 			}
-			return blockHit;
+
+			// 没有被实心方块挡住的实体时，仍允许命中水 / 岩浆并拾取对应桶。
+			return fluidAwareBlockHit;
 		} catch (Throwable t) {
 			// 世界正在加载 / 区块卸载时射线可能抛异常，放弃这次拾取即可
 			return null;
