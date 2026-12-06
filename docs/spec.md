@@ -1,7 +1,7 @@
 # Pick Tweak — 功能文档
 
 > 双端拾取增强：服务端权威校验与发放，客户端负责输入、界面与纯客户端功能。
-> 适用版本：Minecraft 26.3 / Fabric（1.0.6）。
+> 适用版本：Minecraft 26.3 / Fabric（1.0.7）。
 
 ---
 
@@ -34,7 +34,7 @@ Pick Tweak（模组 id `picktweak`）扩展了 Minecraft 原版的中键拾取�
 2. 命中方块 / 实体后，客户端发送拾取请求（方块：位置 + 是否附带数据 / 状态；实体：实体 id + 是否附带数据）。
 3. 服务端先过每玩家的令牌桶限流（`rateLimitPerSecond`），超速请求被静默丢弃。
 4. 再校验：目标所在区块已加载、距离不超过 `maxPickDistance` / `maxEntityPickDistance`、`allowIncludeData` / `allowStateProperties` 是否允许附带数据、天体请求是否允许（`allowCelestial`）。
-5. 服务端计算结果：先查 `picktweak-overrides.json` 自定义映射（支持完整物品 JSON / SNBT 与 NBT），再按内置规则生成物品——火 → 打火石、刷怪笼 → 带方块实体 NBT、流体 → 桶（需开启 `pickFluids`）、下落方块 → 方块物品、头颅 / 刷怪蛋 / 原版拾取物等；按住 Ctrl 时写入方块实体 NBT（方块）或 `minecraft:entity_data` / `painting_variant`（实体），按住 Alt 时把方块状态写入 `minecraft:block_state` 组件。
+5. 服务端计算结果：先查 `picktweak-overrides.json` 自定义映射（支持完整物品 JSON / SNBT 与 NBT），再按内置规则生成物品——火 → 打火石、刷怪笼 → 带方块实体 NBT、流体 → 桶（客户端 `blockPickerPickFluids` 开启；创造模式无需服务端额外许可，生存模式还需服务端 `pickFluids` 许可）、下落方块 → 方块物品、头颅 / 刷怪蛋 / 原版拾取物等；按住 Ctrl 时写入方块实体 NBT（方块）或 `minecraft:entity_data` / `painting_variant`（实体），按住 Alt 时把方块状态写入 `minecraft:block_state` 组件。
 6. 服务端把物品交给玩家：背包里已有完全相同的物品则直接切换；否则按 `giveInSurvival` 与创造模式决定是否真正发放（发放时同步手持槽位与背包）。
 7. 客户端按 `showPickFeedback` 决定是否在聊天栏提示。
 
@@ -65,7 +65,7 @@ Pick Tweak（模组 id `picktweak`）扩展了 Minecraft 原版的中键拾取�
 |---|---|
 | 普通方块 | 对应物品 |
 | 火（普通火 / 灵魂火） | 打火石（与原版 1.16+ 行为一致） |
-| 流体方块（水 / 岩浆 / 粉雪） | 对应材质的桶（而非流体方块本身）；**默认关闭**（客户端 `blockPickerPickFluids` 与服务端 `pickFluids` 均为 `false`，需在配置开启） |
+| 流体方块（水 / 岩浆 / 粉雪） | 对应材质的桶（而非流体方块本身）；**默认关闭**（客户端 `blockPickerPickFluids` 必须开启；创造模式无需服务端 `pickFluids`，生存模式仍需服务端许可） |
 | 玩家 | 带皮肤数据的玩家头颅 |
 | 生物 | 常见生物默认给头颅（僵尸 → 僵尸头、骷髅 → 骷髅头等，`preferEntityHeads` 默认开）；其余生物给对应刷怪蛋，没有刷怪蛋的退回原版拾取物 |
 | 刷怪笼（普通 / 试炼） | 刷怪笼物品，并附带上刷怪笼的方块实体 NBT（生物类型 / SpawnPotentials 等，受服务端 `allowIncludeData` 约束） |
@@ -343,7 +343,7 @@ NBT 输出由配置项 `includeNbt` 与 NBT 修饰键异或决定：默认 `incl
 - 服务端未安装本模组时：中键拾取走原版行为，太阳 / 月亮拾取（含光源等级循环）、`/pbp give`、`/pbp reload` 不可用，
   生存模式不会凭空产生物品。
 - 没有 MaLiLib 时无法在游戏内改键或改配置，只能使用默认值。
-- 流体拾取成桶默认关闭，需要时在客户端 `blockPickerPickFluids` 与服务端 `pickFluids` 一起开启。
+- 流体拾取成桶默认关闭，客户端 `blockPickerPickFluids` 必须开启。创造模式无需额外开启服务端 `pickFluids`；生存模式仍要求服务端 `pickFluids` 许可。客户端开关随中键请求发送，生存模式下只有背包已有对应桶，或服务端开启 `giveInSurvival`，才会真正获得新桶。
 
 ---
 
