@@ -78,10 +78,12 @@ public final class InventoryManager {
 				return false;
 			}
 		}
+		int menuSlot = findMenuSlot(player.inventoryMenu, inventory, target);
+		if (menuSlot < 0 || !player.hasInfiniteMaterials()) return false;
 		ItemStack copy = stack.copy();
 		copy.setCount(1);
 		inventory.setItem(target, copy);
-		mc.gameMode.handleCreativeModeItemAdd(copy, target);
+		mc.gameMode.handleCreativeModeItemAdd(copy, menuSlot);
 		selectSlot(target);
 		return true;
 	}
@@ -108,20 +110,15 @@ public final class InventoryManager {
 	 *
 	 * @return 容器内符合谓词的物品（没有则返回 {@link ItemStack#EMPTY}）
 	 */
-	public static ItemStack findInContainer(ItemStack container, java.util.function.Predicate<ItemStack> filter) {
+	public static ItemStack findInContainer(ItemStack container, java.util.function.Predicate<ItemStack> filter,
+			java.util.function.ToDoubleFunction<ItemStack> score) {
 		ItemContainerContents shulker = container.get(DataComponents.CONTAINER);
-		if (shulker != null) {
-			Optional<ItemStack> found = shulker.nonEmptyItemCopyStream().filter(filter).findFirst();
-			if (found.isPresent()) {
-				return found.get();
-			}
-		}
 		BundleContents bundle = container.get(DataComponents.BUNDLE_CONTENTS);
-		if (bundle != null) {
-			Optional<ItemStack> found = bundle.itemCopies().filter(filter).findFirst();
-			if (found.isPresent()) {
-				return found.get();
-			}
+		if (shulker != null || bundle != null) {
+			return java.util.stream.Stream.concat(
+					shulker == null ? java.util.stream.Stream.<ItemStack>empty() : shulker.nonEmptyItemCopyStream(),
+					bundle == null ? java.util.stream.Stream.<ItemStack>empty() : bundle.itemCopies())
+					.filter(filter).max(java.util.Comparator.comparingDouble(score)).orElse(ItemStack.EMPTY);
 		}
 		return ItemStack.EMPTY;
 	}

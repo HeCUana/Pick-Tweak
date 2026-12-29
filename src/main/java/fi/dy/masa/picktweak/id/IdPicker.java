@@ -63,7 +63,7 @@ public final class IdPicker {
 
 		// 原版的 hitResult 受交互距离限制，这里自己按配置的距离找目标
 		double blockRange = ClientPicker.effectiveRange(config.range, config.useInteractionRange, config.creativeRange, player);
-		double entityRange = ClientPicker.effectiveRange(config.entityRange, config.useInteractionRange, config.creativeRange, player);
+		double entityRange = ClientPicker.effectiveEntityRange(config.entityRange, config.useInteractionRange, config.creativeRange, player);
 		HitResult hit = ClientRaycast.resolveHit(mc, Math.max(blockRange, entityRange));
 
 		if (hit == null) {
@@ -94,7 +94,7 @@ public final class IdPicker {
 			// 指着天空：可能是太阳 / 月亮。
 			String celestial = ClientRaycast.pickCelestial(mc);
 			if (celestial != null) {
-				text = "minecraft:" + celestial;
+				text = formatId(Identifier.withDefaultNamespace(celestial), config.includeNamespace);
 			}
 		}
 

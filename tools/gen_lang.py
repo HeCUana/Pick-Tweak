@@ -189,6 +189,12 @@ add("picktweak.message.no_tool_in_inventory", "背包里没有可用的工具。
 add("picktweak.message.no_weapon_in_inventory", "背包里没有可用的武器。", "背包裡沒有可用的武器。", "No usable weapon in your inventory.",
     "Aucune arme utilisable dans l'inventaire.", "В инвентаре нет подходящего оружия.")
 add("picktweak.message.picked", "PBP：已拾取 %s", "PBP：已拾取 %s", "PBP: picked %s", "PBP : %s récupéré", "PBP: получено %s")
+add("picktweak.message.container_tool", "工具在背包第 %s 格的容器中。", "工具在背包第 %s 格的容器中。", "Tool in container in inventory slot %s.", "Outil dans le conteneur de la case %s.", "Инструмент в контейнере в ячейке %s.")
+add("picktweak.message.old_server", "服务端不支持快捷栏锁定，已取消拾取。", "伺服器不支援快捷欄鎖定，已取消拾取。", "Pick cancelled. Server lacks hotbar lock support.", "Sélection annulée, verrouillage non pris en charge.", "Сервер не поддерживает блокировку ячеек. Выбор отменён.")
+add("picktweak.message.range", "目标超出拾取距离。", "目標超出拾取距離。", "Target out of range.", "Cible hors de portée.", "Цель вне досягаемости.")
+add("picktweak.message.rate", "拾取过快，请稍后重试。", "拾取過快，請稍後重試。", "Picking too fast. Try again shortly.", "Sélection trop rapide. Réessayez.", "Слишком частый выбор. Повторите позже.")
+add("picktweak.message.unavailable", "目标不可用或背包中没有可选物品。", "目標不可用或背包中沒有可選物品。", "Target unavailable or no selectable item in inventory.", "Cible indisponible ou aucun objet sélectionnable.", "Цель недоступна или в инвентаре нет подходящего предмета.")
+add("picktweak.message.no_slot", "没有可用的未锁定快捷栏槽位。", "沒有可用的未鎖定快捷欄位置。", "No unlocked hotbar slot available.", "Aucune case déverrouillée disponible.", "Нет доступной незаблокированной ячейки.")
 add("picktweak.message.generated", "已生成 %s", "已生成 %s", "Generated %s", "%s généré", "Создано: %s")
 add("picktweak.message.generate_failed", "生成失败，请检查配置。", "生成失敗，請檢查設定。", "Generation failed, check your config.",
     "Échec de la génération, vérifiez la configuration.", "Не удалось создать, проверьте настройки.")

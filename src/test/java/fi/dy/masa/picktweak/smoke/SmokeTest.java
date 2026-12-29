@@ -6,6 +6,7 @@ import fi.dy.masa.picktweak.config.Configs;
 import fi.dy.masa.picktweak.config.MaliOptions;
 import fi.dy.masa.picktweak.net.ItemStackParser;
 import fi.dy.masa.picktweak.net.PbpPayloads;
+import fi.dy.masa.picktweak.net.HotbarPolicy;
 import fi.dy.masa.picktweak.net.PbpOverrides;
 import fi.dy.masa.picktweak.net.PbpServerConfig;
 import fi.dy.masa.picktweak.tool.ToolPicker;
@@ -39,6 +40,34 @@ public class SmokeTest {
 	public static void main(String[] args) {
 		net.minecraft.SharedConstants.setVersion(net.minecraft.DetectedVersion.BUILT_IN);
 		Bootstrap.bootStrap();
+		boolean locksOk = true;
+		for (int mask = 0; mask < 512; mask++) {
+			for (int selected = 0; selected < 9; selected++) {
+				int target = HotbarPolicy.target(mask, selected, i -> false, true);
+				locksOk &= mask == 511 ? target == -1 : target >= 0 && target < 9 && (mask & (1 << target)) == 0;
+				locksOk &= HotbarPolicy.target(mask, selected, i -> false, false) == -1;
+				int empty = HotbarPolicy.target(mask, selected, i -> i == 4, false);
+				locksOk &= empty == ((mask & 16) == 0 ? 4 : -1);
+			}
+			locksOk &= !HotbarPolicy.locked(mask, 32);
+		}
+		check("hotbar lock masks", locksOk, "512 masks x 9 selections");
+
+		for (var action : List.<net.minecraft.network.protocol.common.custom.CustomPacketPayload>of(
+				new PbpPayloads.PickBlock(net.minecraft.core.BlockPos.ZERO, true, false, true),
+				new PbpPayloads.PickEntity(17, false), new PbpPayloads.PickFrameItem(24, true),
+				new PbpPayloads.PickCelestial("moon"), new PbpPayloads.GiveTool("{}"))) {
+			var buf = new net.minecraft.network.RegistryFriendlyByteBuf(
+					io.netty.buffer.Unpooled.buffer(), net.minecraft.core.RegistryAccess.EMPTY);
+			try {
+				var original = new PbpPayloads.PickRequest(341, false, true, action);
+				PbpPayloads.PickRequest.CODEC.encode(buf, original);
+				check("pick request round trip", original.equals(PbpPayloads.PickRequest.CODEC.decode(buf))
+						&& !buf.isReadable(), action.type().id().toString());
+			} finally {
+				buf.release();
+			}
+		}
 
 		// 1. 配置：默认值（不依赖 MaLiLib） + MaLiLib 选项同步 + 运行时快照
 		Configs.installDefaults();

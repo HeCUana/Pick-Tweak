@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/pick-behavior-26-3
     tags:
       - "v*"
   pull_request:
@@ -17,6 +18,8 @@ permissions:
 jobs:
   build:
     name: Build and smoke test
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -60,6 +63,9 @@ jobs:
           echo "main_jar=$MAIN_JAR" >> "$GITHUB_OUTPUT"
           echo "sources_jar=$SOURCES_JAR" >> "$GITHUB_OUTPUT"
 
+      - name: Test creative frame picks on the packaged 26.3 JAR
+        run: ./gradlew --no-daemon frameTest
+
       - name: Upload build outputs
         uses: actions/upload-artifact@v4
         with:
@@ -102,3 +108,62 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/*.jar
+
+  publish-109:
+    name: Publish v1.0.9 for 26.3 and 26.4.x
+    needs: build
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/fix/pick-behavior-26-3' &&
+      needs.build.outputs.version == '1.0.9' &&
+      github.event.head_commit.message == 'Release Pick Tweak v1.0.9 with creative frame fixes'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require successful 26.4 build at the matching commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in {1..30}; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52486123679" --jq '[.head_sha, .status, .conclusion] | @tsv')
+            read -r commit status result <<< "$state"
+            test "$commit" = "c0eb2766331db5410bc338c3bdeaea3254e236ee"
+            if [[ "$status" == completed ]]; then
+              test "$result" = success
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: picktweak-v1.0.9-jars
+          path: mc26.3
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52486123679
+          name: picktweak-v1.0.9-jars
+          path: mc26.4
+      - name: Verify metadata and publish four assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir dist
+          for mc in 26.3 26.4; do
+            for suffix in "" "-sources"; do
+              src="mc$mc/picktweak-1.0.9$suffix.jar"
+              unzip -tq "$src"
+              cp "$src" "dist/picktweak-1.0.9-mc$mc$suffix.jar"
+            done
+            unzip -p "dist/picktweak-1.0.9-mc$mc.jar" fabric.mod.json | jq -e --arg mc "$mc" '.id=="picktweak" and .version=="1.0.9" and (.depends.minecraft | contains($mc))'
+          done
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.0.9" >/dev/null 2>&1; then exit 1; fi
+          gh release create v1.0.9 --target "$GITHUB_SHA" --title "Pick Tweak v1.0.9 · Fabric 26.3 / 26.4.x" --notes-file RELEASE-1.0.9.md dist/*.jar

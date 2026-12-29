@@ -116,7 +116,7 @@ public final class ToolPicker {
 
 		// 原版的 hitResult 受交互距离限制，这里自己按配置的距离找目标
 		double range = ClientPicker.effectiveRange(config.range, false, config.creativeRange, player);
-		HitResult hit = ClientRaycast.resolveHit(mc, range);
+		HitResult hit = ClientRaycast.resolveHit(mc, range, config.pickFluid);
 
 		if (hit == null) {
 			return;
@@ -143,7 +143,7 @@ public final class ToolPicker {
 		}
 
 		if (player.hasInfiniteMaterials() && config.generateInCreative) {
-			if (requestGive(mc, config, kind, false)) {
+			if (mc.getSingleplayerServer() == null && requestGive(mc, config, kind, false)) {
 				return;
 			}
 			ItemStack generated = generateTool(level, config, kind, false);
@@ -156,6 +156,10 @@ public final class ToolPicker {
 		}
 
 		int best = findBestTool(player, state, config, kind);
+		if (best >= 0 && InventoryManager.isContainer(player.getInventory().getItem(best))) {
+			PbpText.chat(Component.translatable("picktweak.message.container_tool", best + 1));
+			return;
+		}
 		if (best < 0 || !InventoryManager.selectOrSwap(best)) {
 			PbpText.chat(Component.translatable("picktweak.message.no_tool_in_inventory"));
 			return;
@@ -165,7 +169,7 @@ public final class ToolPicker {
 	private static void handleEntity(Minecraft mc, ClientLevel level, LocalPlayer player, Configs.ToolPicker config, Entity entity) {
 		if (player.hasInfiniteMaterials() && config.generateInCreative) {
 			String kind = preferredWeapon(config, entity);
-			if (requestGive(mc, config, kind, true)) {
+			if (mc.getSingleplayerServer() == null && requestGive(mc, config, kind, true)) {
 				return;
 			}
 			ItemStack generated = generateTool(level, config, kind, true);
@@ -187,7 +191,7 @@ public final class ToolPicker {
 	/**
 	 * 请求服务端发放工具 / 武器。
 	 *
-	 * @return 服务端是否受理（false 表示服务端没装 PBP，调用方需要自己本地生成）
+	 * @return 是否已处理请求，实际结果由服务端反馈
 	 */
 	public static boolean requestGive(Minecraft mc, Configs.ToolPicker config, String kind, boolean weapon) {
 		if (!net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
@@ -213,8 +217,7 @@ public final class ToolPicker {
 			json.append('"').append(entry.getKey()).append("\":").append(entry.getValue());
 		}
 		json.append("}}");
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-				.send(new fi.dy.masa.picktweak.net.PbpPayloads.GiveTool(json.toString()));
+		ClientPicker.sendPick(new fi.dy.masa.picktweak.net.PbpPayloads.GiveTool(json.toString()));
 		return true;
 	}
 
@@ -257,6 +260,8 @@ public final class ToolPicker {
 	public static int findBestTool(LocalPlayer player, BlockState state, Configs.ToolPicker config, String kind) {
 		Inventory inventory = player.getInventory();
 		boolean searchContainers = Configs.inventory.searchContainers;
+		int containerSlot = -1;
+		double containerScore = Double.NEGATIVE_INFINITY;
 		int bestSlot = -1;
 		double bestScore = Double.NEGATIVE_INFINITY;
 
@@ -269,15 +274,16 @@ public final class ToolPicker {
 			if (stack.isEmpty()) {
 				continue;
 			}
-			// 潜影盒 / 收纳袋：看看里面有没有合适的工具，有就切到容器所在槽位。
-			if (searchContainers && fi.dy.masa.picktweak.inv.InventoryManager.isContainer(stack)) {
-				ItemStack inner = fi.dy.masa.picktweak.inv.InventoryManager.findInContainer(stack,
-						candidate -> matchesKind(candidate, kind, state) && !isTooDamaged(candidate, config));
+			// 潜影盒 / 收纳袋：看看里面有没有合适的工具，仅在没有可直接使用的工具时提示位置。
+			if (searchContainers && bestSlot < 0 && InventoryManager.isContainer(stack)) {
+				ItemStack inner = InventoryManager.findInContainer(stack,
+						candidate -> matchesKind(candidate, kind, state) && !isTooDamaged(candidate, config),
+						candidate -> scoreTool(candidate, state, config));
 				if (!inner.isEmpty()) {
 					double score = scoreTool(inner, state, config);
-					if (score > bestScore) {
-						bestScore = score;
-						bestSlot = slot;
+					if (score > containerScore) {
+						containerScore = score;
+						containerSlot = slot;
 					}
 				}
 				continue;
@@ -294,7 +300,7 @@ public final class ToolPicker {
 				bestSlot = slot;
 			}
 		}
-		return bestSlot;
+		return bestSlot >= 0 ? bestSlot : containerSlot;
 	}
 
 	/** 物品是否属于该工具种类。 */

@@ -69,8 +69,8 @@ public final class ClientPicker {
 		}
 
 		double blockRange = effectiveRange(config.range, config.useInteractionRange, config.creativeRange, player);
-		double entityRange = effectiveRange(config.entityRange, config.useInteractionRange, config.creativeRange, player);
-		HitResult hit = resolveHit(mc, Math.max(blockRange, entityRange));
+		double entityRange = effectiveEntityRange(config.entityRange, config.useInteractionRange, config.creativeRange, player);
+		HitResult hit = ClientRaycast.resolveHit(mc, Math.max(blockRange, entityRange), config.pickFluids);
 
 		if (hit == null) {
 			// 什么都没瞄到：不接管，交给原版（原版这时候也拾取不到）
@@ -105,7 +105,7 @@ public final class ClientPicker {
 			Entity entity = entityResult.getEntity();
 
 			// 物品展示框：
-			//   普通中键 → 框内物品（干净副本，不带 NBT）
+			//   普通中键 → 框内物品（创造模式保留箭药效和玩家头颅资料）
 			//   Ctrl     → 展示框实体本身 + NBT（entity_data 完整保留框内物品）
 			//   Alt      → 框内物品 + NBT（完整副本）
 			if (entity instanceof ItemFrame frame && !frame.getItem().isEmpty()) {
@@ -114,8 +114,7 @@ public final class ClientPicker {
 				}
 
 				boolean includeNbt = alt;
-				ClientPlayNetworking.send(new PbpPayloads.PickFrameItem(entity.getId(), includeNbt));
-				feedback(config, frame.getItem().getHoverName().getString(), includeNbt, false);
+				sendPick(new PbpPayloads.PickFrameItem(entity.getId(), includeNbt));
 				return true;
 			}
 
@@ -127,8 +126,7 @@ public final class ClientPicker {
 			String celestial = ClientRaycast.pickCelestial(mc);
 
 			if (celestial != null) {
-				ClientPlayNetworking.send(new PbpPayloads.PickCelestial(celestial));
-				feedback(config, celestial, ctrl, alt);
+				sendPick(new PbpPayloads.PickCelestial(celestial));
 				return true;
 			}
 		}
@@ -152,13 +150,12 @@ public final class ClientPicker {
 				copyBlockState(mc, pos, config);
 			}
 
-			ClientPlayNetworking.send(new PbpPayloads.PickBlock(pos, ctrl, alt, config.pickFluids));
+			sendPick(new PbpPayloads.PickBlock(pos, ctrl, alt, config.pickFluids));
 		} catch (Throwable t) {
 			fi.dy.masa.picktweak.Reference.LOGGER.error("[Pick Tweak] 拾取方块出错", t);
 			return false;
 		}
 
-		feedback(config, pos.toShortString(), ctrl, alt);
 		return true;
 	}
 
@@ -171,25 +168,13 @@ public final class ClientPicker {
 				copyEntityNbt(mc, entity);
 			}
 
-			ClientPlayNetworking.send(new PbpPayloads.PickEntity(entity.getId(), ctrl));
+			sendPick(new PbpPayloads.PickEntity(entity.getId(), ctrl));
 		} catch (Throwable t) {
 			fi.dy.masa.picktweak.Reference.LOGGER.error("[Pick Tweak] 拾取实体出错", t);
 			return false;
 		}
 
-		feedback(config, entity.getName().getString(), ctrl, false);
 		return true;
-	}
-
-	/**
-	 * 找出这次要拾取的目标。
-	 *
-	 * <p>原版每个 tick 都会算一次 {@code hitResult}（交互距离内），
-	 * 能直接用就复用，省掉一次重复的方块 + 实体射线；
-	 * 只有原版打空（目标在交互距离之外）时才自己做远距离射线。</p>
-	 */
-	private static HitResult resolveHit(Minecraft mc, double range) {
-		return ClientRaycast.resolveHit(mc, range);
 	}
 
 	/** 命中点是否在范围内。 */
@@ -213,8 +198,8 @@ public final class ClientPicker {
 		}
 
 		double blockRange = effectiveRange(config.range, config.useInteractionRange, config.creativeRange, player);
-		double entityRange = effectiveRange(config.entityRange, config.useInteractionRange, config.creativeRange, player);
-		HitResult hit = resolveHit(mc, Math.max(blockRange, entityRange));
+		double entityRange = effectiveEntityRange(config.entityRange, config.useInteractionRange, config.creativeRange, player);
+		HitResult hit = ClientRaycast.resolveHit(mc, Math.max(blockRange, entityRange), config.pickFluids);
 
 		if (hit == null) {
 			return;
@@ -332,22 +317,21 @@ public final class ClientPicker {
 	}
 
 	/** 拾取反馈（可在配置里打开，用来确认修饰键是否生效）。 */
-	private static void feedback(Configs.BlockPicker config, String target, boolean ctrl, boolean alt) {
-		if (!config.showPickFeedback) {
-			return;
+	/** 旧服务端不支持槽位保护时拒绝请求，避免无意覆盖锁定物品。 */
+	public static void sendPick(net.minecraft.network.protocol.common.custom.CustomPacketPayload request) {
+		Configs.BlockPicker config = Configs.blockPicker;
+		int mask = 0;
+		for (int i = 0; i < 9; i++) {
+			if (fi.dy.masa.picktweak.inv.InventoryManager.isLocked(i)) mask |= 1 << i;
 		}
-
-		StringBuilder suffix = new StringBuilder();
-
-		if (ctrl) {
-			suffix.append(" +NBT");
+		if (ClientPlayNetworking.canSend(PbpPayloads.PickRequest.TYPE)) {
+			ClientPlayNetworking.send(new PbpPayloads.PickRequest(mask, config.preferEntityHeads,
+					config.showPickFeedback, request));
+		} else if (mask != 0) {
+			PbpText.chat(Component.translatable("picktweak.message.old_server"));
+		} else {
+			ClientPlayNetworking.send(request);
 		}
-
-		if (alt) {
-			suffix.append(" +状态");
-		}
-
-		PbpText.chat(Component.translatable("picktweak.message.picked", target + suffix));
 	}
 
 	/** 计算实际使用的拾取距离。 */
@@ -357,10 +341,17 @@ public final class ClientPicker {
 		}
 
 		if (useInteractionRange && player != null) {
-			return Math.max(player.blockInteractionRange(), player.entityInteractionRange());
+			return player.blockInteractionRange();
 		}
 
 		return configured;
+	}
+
+	public static double effectiveEntityRange(double configured, boolean useInteractionRange, double creativeRange, LocalPlayer player) {
+		if (player != null && player.hasInfiniteMaterials()) {
+			return creativeRange;
+		}
+		return useInteractionRange && player != null ? player.entityInteractionRange() : configured;
 	}
 
 	/** 方块是否在拾取范围内。 */
