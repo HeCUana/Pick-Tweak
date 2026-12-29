@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import fi.dy.masa.picktweak.Reference;
+import fi.dy.masa.picktweak.net.PbpPayloads.*;
 import fi.dy.masa.picktweak.pick.EntityPickBuilder;
 import fi.dy.masa.picktweak.util.BlockItems;
 import fi.dy.masa.picktweak.util.ItemNbtMarker;
@@ -120,20 +121,39 @@ public final class ServerPickService {
 		return clientPickFluids && (creative || serverPickFluids);
 	}
 
-	/** 处理拾取方块的请求。 */
-	public static void handlePickBlock(ServerPlayer player, BlockPos pos, boolean includeData, boolean includeState,
-			boolean clientPickFluids) {
+	public static void handle(ServerPlayer player, PickRequest request) {
 		if (!allowRequest(player)) {
+			report(player, request, "rate");
 			return;
 		}
+		switch (request.action()) {
+			case PickBlock p -> handlePickBlock(player, request, p.pos(), p.includeData(), p.includeState(), p.pickFluids());
+			case PickEntity p -> handlePickEntity(player, request, p.entityId(), p.includeData());
+			case PickFrameItem p -> handlePickFrameItem(player, request, p.entityId(), p.includeNbt());
+			case PickCelestial p -> handlePickCelestial(player, request, p.kind());
+			case GiveTool p -> handleGiveTool(player, request, p.request());
+			default -> throw new IllegalArgumentException("Unknown pick action");
+		}
+	}
+
+	private static void report(ServerPlayer player, PickRequest options, String result, Object... args) {
+		if (options.feedback() || options.action() instanceof GiveTool) {
+			warn(player, "picktweak.message." + result, args);
+		}
+	}
+
+	/** 处理拾取方块的请求。 */
+	private static void handlePickBlock(ServerPlayer player, PickRequest options, BlockPos pos, boolean includeData, boolean includeState,
+			boolean clientPickFluids) {
 
 		ServerLevel level = player.level();
 		PbpServerConfig config = PbpServerConfig.get();
 		if (!level.isLoaded(pos)) {
+			report(player, options, "unavailable");
 			return;
 		}
 		if (!withinDistance(player, pos, config.maxPickDistance)) {
-			// 超出服务端允许的距离：静默忽略，不打扰玩家。
+			report(player, options, "range");
 			return;
 		}
 
@@ -157,6 +177,7 @@ public final class ServerPickService {
 			stack = state.getCloneItemStack(level, pos, includeData && config.allowIncludeData);
 		}
 		if (stack.isEmpty()) {
+			report(player, options, "unavailable");
 			return;
 		}
 		// 刷怪笼默认带 NBT（SpawnData / SpawnPotentials），否则放下后是空笼子
@@ -171,23 +192,21 @@ public final class ServerPickService {
 				ItemNbtMarker.markState(stack);
 			}
 		}
-		give(player, stack);
+		give(player, options, stack);
 	}
 
 	/** 处理拾取实体的请求。 */
-	public static void handlePickEntity(ServerPlayer player, int entityId, boolean includeData) {
-		if (!allowRequest(player)) {
-			return;
-		}
+	private static void handlePickEntity(ServerPlayer player, PickRequest options, int entityId, boolean includeData) {
 
 		ServerLevel level = player.level();
 		PbpServerConfig config = PbpServerConfig.get();
 		Entity entity = level.getEntity(entityId);
 		if (entity == null) {
+			report(player, options, "unavailable");
 			return;
 		}
 		if (!player.isWithinEntityInteractionRange(entity, config.maxEntityPickDistance)) {
-			// 超出服务端允许的距离：静默忽略，不打扰玩家。
+			report(player, options, "range");
 			return;
 		}
 
@@ -201,12 +220,13 @@ public final class ServerPickService {
 			// 普通拾取按配置给头颅 / 刷怪蛋 / 本体物品；
 			// Ctrl 拾取则写入 minecraft:entity_data，放下后还原实体数据。
 			stack = EntityPickBuilder.build(level, entity,
-					includeData && config.allowIncludeData, config.preferEntityHeads);
+					includeData && config.allowIncludeData, config.preferEntityHeads && options.heads());
 		}
 		if (stack.isEmpty()) {
+			report(player, options, "unavailable");
 			return;
 		}
-		give(player, stack);
+		give(player, options, stack);
 	}
 
 	/**
@@ -215,25 +235,25 @@ public final class ServerPickService {
 	 * <p>普通中键：只取物品本身（等价于全新的一件该物品，不带框内的 NBT / 组件）；
 	 * Ctrl / Alt 中键：取框内物品的完整副本（保留 NBT / 组件）。</p>
 	 */
-	public static void handlePickFrameItem(ServerPlayer player, int entityId, boolean includeNbt) {
-		if (!allowRequest(player)) {
-			return;
-		}
+	private static void handlePickFrameItem(ServerPlayer player, PickRequest options, int entityId, boolean includeNbt) {
 
 		ServerLevel level = player.level();
 		PbpServerConfig config = PbpServerConfig.get();
 		Entity entity = level.getEntity(entityId);
 
 		if (!(entity instanceof ItemFrame frame)) {
+			report(player, options, "unavailable");
 			return;
 		}
 		if (!player.isWithinEntityInteractionRange(entity, config.maxEntityPickDistance)) {
+			report(player, options, "range");
 			return;
 		}
 
 		ItemStack displayed = frame.getItem();
 
 		if (displayed.isEmpty()) {
+			report(player, options, "unavailable");
 			return;
 		}
 
@@ -248,10 +268,11 @@ public final class ServerPickService {
 		}
 
 		if (stack.isEmpty()) {
+			report(player, options, "unavailable");
 			return;
 		}
 
-		give(player, stack);
+		give(player, options, stack);
 	}
 
 	/**
@@ -260,14 +281,12 @@ public final class ServerPickService {
 	 * <p>26.3 的太阳 / 月亮只是天空渲染层画出来的贴图，既不是方块也不是实体，
 	 * 所以由客户端判断视线方向，服务端按配置发放对应的物品。</p>
 	 */
-	public static void handlePickCelestial(ServerPlayer player, String kind) {
-		if (!allowRequest(player)) {
-			return;
-		}
+	private static void handlePickCelestial(ServerPlayer player, PickRequest options, String kind) {
 
 		PbpServerConfig config = PbpServerConfig.get();
 
 		if (!config.allowCelestial) {
+			report(player, options, "unavailable");
 			return;
 		}
 
@@ -287,7 +306,7 @@ public final class ServerPickService {
 
 		if (heldLevel >= 0) {
 			int next = BlockItems.nextLightLevel(heldLevel);
-			give(player, BlockItems.lightBlock(next));
+			if (!give(player, options, BlockItems.lightBlock(next))) return;
 			player.sendSystemMessage(Component.translatable("picktweak.message.light_level", next));
 			return;
 		}
@@ -301,14 +320,11 @@ public final class ServerPickService {
 			return;
 		}
 
-		give(player, new ItemStack(item));
+		give(player, options, new ItemStack(item));
 	}
 
 	/** 处理客户端请求发放工具 / 武器。 */
-	public static void handleGiveTool(ServerPlayer player, String request) {
-		if (!allowRequest(player)) {
-			return;
-		}
+	private static void handleGiveTool(ServerPlayer player, PickRequest options, String request) {
 
 		PbpServerConfig config = PbpServerConfig.get();
 
@@ -340,8 +356,9 @@ public final class ServerPickService {
 			}
 			ItemStack stack = new ItemStack(item);
 			applyEnchantments(player.level(), stack, json, config.maxEnchantLevel);
-			give(player, stack);
+			give(player, options, stack);
 		} catch (Exception e) {
+			report(player, options, "unavailable");
 			LOGGER.warn("[{}] 处理 give 请求失败", Reference.MOD_NAME, e);
 		}
 	}
@@ -417,41 +434,49 @@ public final class ServerPickService {
 	 * {@code giveInSurvival}）才真正发放。生存模式默认只切换到同类物品，
 	 * 避免拾取变成免费的物品生成器。</p>
 	 */
-	private static void give(ServerPlayer player, ItemStack stack) {
-		if (stack.isEmpty()) {
-			return;
-		}
-		PbpServerConfig config = PbpServerConfig.get();
+	private static boolean give(ServerPlayer player, PickRequest options, ItemStack stack) {
 		Inventory inventory = player.getInventory();
-		int slot = inventory.findSlotMatchingItem(stack);
-		if (slot != -1) {
-			if (Inventory.isHotbarSlot(slot)) {
-				inventory.setSelectedSlot(slot);
-			} else {
-				inventory.pickSlot(slot);
-			}
-		} else if (player.hasInfiniteMaterials() || config.giveInSurvival) {
-			inventory.addAndPickItem(stack);
-		} else {
-			// 生存模式且服务端关闭了发放：至少切换到同类物品，别让玩家以为没反应。
-			int same = findSameItemSlot(inventory, stack);
-			if (same != -1) {
-				inventory.pickSlot(same);
-			}
-		}
-		player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(inventory.getSelectedSlot()));
-		player.inventoryMenu.broadcastChanges();
-	}
-
-	/** 背包里是否有同类（物品相同、组件不同）的物品。 */
-	private static int findSameItemSlot(Inventory inventory, ItemStack stack) {
-		for (int i = 0; i < inventory.getContainerSize(); i++) {
+		boolean generate = player.hasInfiniteMaterials() || PbpServerConfig.get().giveInSurvival;
+		int slot = -1;
+		int fallback = -1;
+		for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+			if (HotbarPolicy.locked(options.locks(), i)) continue;
 			ItemStack candidate = inventory.getItem(i);
-			if (!candidate.isEmpty() && candidate.getItem() == stack.getItem()) {
-				return i;
+			if (candidate.isEmpty() || candidate.getItem() != stack.getItem()) continue;
+			if (ItemStack.isSameItemSameComponents(candidate, stack)) {
+				slot = i;
+				break;
 			}
+			if (fallback < 0) fallback = i;
 		}
-		return -1;
+		if (!generate && slot < 0) slot = fallback;
+		if (stack.isEmpty() || (slot < 0 && !generate)) {
+			report(player, options, "unavailable");
+			return false;
+		}
+
+		if (slot >= 0 && Inventory.isHotbarSlot(slot)) {
+			inventory.setSelectedSlot(slot);
+		} else if (options.locks() == 0) {
+			if (slot >= 0) inventory.pickSlot(slot);
+			else inventory.addAndPickItem(stack);
+		} else {
+			// 原版 pickSlot 会自己重选目标槽，存在锁定时必须显式交换。
+			int target = HotbarPolicy.target(options.locks(), inventory.getSelectedSlot(),
+					i -> inventory.getItem(i).isEmpty(), slot >= 0);
+			if (target < 0) {
+				report(player, options, "no_slot");
+				return false;
+			}
+			ItemStack incoming = slot >= 0 ? inventory.getItem(slot) : stack;
+			if (slot >= 0) inventory.setItem(slot, inventory.getItem(target));
+			inventory.setItem(target, incoming);
+			inventory.setSelectedSlot(target);
+		}
+		player.inventoryMenu.broadcastChanges();
+		player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(inventory.getSelectedSlot()));
+		report(player, options, "picked", player.getMainHandItem().getHoverName());
+		return true;
 	}
 
 	private static boolean withinDistance(ServerPlayer player, BlockPos pos, double range) {

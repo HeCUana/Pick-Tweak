@@ -21,7 +21,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -122,7 +121,7 @@ public class PickBlockProClient implements ClientModInitializer {
 	private void addAll(net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTabOutput output, List<ItemStack> stacks) {
 		for (ItemStack stack : stacks) {
 			if (!stack.isEmpty()) {
-				output.accept(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+				output.accept(stack);
 			}
 		}
 	}

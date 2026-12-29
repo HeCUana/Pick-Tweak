@@ -45,34 +45,43 @@ public final class PbpServerNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(PbpPayloads.PickCelestial.TYPE, PbpPayloads.PickCelestial.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PbpPayloads.Reload.TYPE, PbpPayloads.Reload.CODEC);
 
+		PayloadTypeRegistry.serverboundPlay().register(PbpPayloads.PickRequest.TYPE, PbpPayloads.PickRequest.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(PbpPayloads.PickRequest.TYPE,
+				(payload, context) -> {
+					ServerPlayer player = context.player();
+					context.server().execute(() -> ServerPickService.handle(player, payload));
+				});
+
 		// 接收器：一律回到服务端主线程再处理，避免在网络线程里碰世界状态
 		ServerPlayNetworking.registerGlobalReceiver(PbpPayloads.PickBlock.TYPE,
 				(payload, context) -> {
 					ServerPlayer player = context.player();
-					context.server().execute(() -> ServerPickService.handlePickBlock(
-							player, payload.pos(), payload.includeData(), payload.includeState(), payload.pickFluids()));
+					context.server().execute(() -> ServerPickService.handle(player,
+							new PbpPayloads.PickRequest(0, true, false, payload)));
 				});
 		ServerPlayNetworking.registerGlobalReceiver(PbpPayloads.PickEntity.TYPE,
 				(payload, context) -> {
 					ServerPlayer player = context.player();
-					context.server().execute(() -> ServerPickService.handlePickEntity(
-							player, payload.entityId(), payload.includeData()));
+					context.server().execute(() -> ServerPickService.handle(player,
+							new PbpPayloads.PickRequest(0, true, false, payload)));
 				});
 		ServerPlayNetworking.registerGlobalReceiver(PbpPayloads.PickFrameItem.TYPE,
 				(payload, context) -> {
 					ServerPlayer player = context.player();
-					context.server().execute(() -> ServerPickService.handlePickFrameItem(
-							player, payload.entityId(), payload.includeNbt()));
+					context.server().execute(() -> ServerPickService.handle(player,
+							new PbpPayloads.PickRequest(0, true, false, payload)));
 				});
 		ServerPlayNetworking.registerGlobalReceiver(PbpPayloads.GiveTool.TYPE,
 				(payload, context) -> {
 					ServerPlayer player = context.player();
-					context.server().execute(() -> ServerPickService.handleGiveTool(player, payload.request()));
+					context.server().execute(() -> ServerPickService.handle(player,
+							new PbpPayloads.PickRequest(0, true, false, payload)));
 				});
 		ServerPlayNetworking.registerGlobalReceiver(PbpPayloads.PickCelestial.TYPE,
 				(payload, context) -> {
 					ServerPlayer player = context.player();
-					context.server().execute(() -> ServerPickService.handlePickCelestial(player, payload.kind()));
+					context.server().execute(() -> ServerPickService.handle(player,
+							new PbpPayloads.PickRequest(0, true, false, payload)));
 				});
 		ServerPlayNetworking.registerGlobalReceiver(PbpPayloads.Reload.TYPE,
 				(payload, context) -> {
