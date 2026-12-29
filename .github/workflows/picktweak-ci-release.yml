@@ -69,7 +69,7 @@ jobs:
           candidate="$GITHUB_WORKSPACE/${{ steps.verify.outputs.main_jar }}"
           sha256sum "$candidate" > "$RUNNER_TEMP/picktweak.sha256"
           for mc in 26.4 26.4.1; do
-            ./gradlew --no-daemon smokeReleaseJar -Pminecraft_version="$mc" -PreleaseJar="$candidate"
+            ./gradlew --no-daemon smokeReleaseJar frameTest -Pminecraft_version="$mc" -PreleaseJar="$candidate"
             sha256sum --check "$RUNNER_TEMP/picktweak.sha256"
           done
 
@@ -115,41 +115,3 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/*.jar
-
-
-  append-264:
-    name: Append Fabric 26.4 files to v1.0.8
-    needs: build
-    if: >-
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/port/26-4' &&
-      needs.build.outputs.version == '1.0.8+26.4' &&
-      github.event.head_commit.message == 'Append Fabric 26.4 builds to Pick Tweak v1.0.8'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: picktweak-v1.0.8+26.4-jars
-          path: dist
-      - name: Add new assets without replacing 26.3 or changing the tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.0.8" --jq '.object.sha')
-          test "$tag" = "5dddc9f7a0c984f342e3d470353a8d03b73f3e9f"
-          gh release view v1.0.8 --json assets --jq '.assets[].name' > "$RUNNER_TEMP/names"
-          grep -Fxq picktweak-1.0.8.jar "$RUNNER_TEMP/names"
-          grep -Fxq picktweak-1.0.8-sources.jar "$RUNNER_TEMP/names"
-          for suffix in "" "-sources"; do
-            name="picktweak-1.0.8-mc26.4$suffix.jar"
-            if grep -Fxq "$name" "$RUNNER_TEMP/names"; then exit 1; fi
-            mv "dist/picktweak-1.0.8+26.4$suffix.jar" "dist/$name"
-          done
-          gh release upload v1.0.8 dist/picktweak-1.0.8-mc26.4*.jar
-          gh release edit v1.0.8 --title "Pick Tweak v1.0.8 · Fabric 26.3 / 26.4.x" --notes-file RELEASE-1.0.8.md

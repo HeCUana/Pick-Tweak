@@ -27,6 +27,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -232,8 +233,7 @@ public final class ServerPickService {
 	/**
 	 * 拾取物品展示框（含发光展示框）里显示的物品。
 	 *
-	 * <p>普通中键：只取物品本身（等价于全新的一件该物品，不带框内的 NBT / 组件）；
-	 * Ctrl / Alt 中键：取框内物品的完整副本（保留 NBT / 组件）。</p>
+	 * <p>创造模式下保留药水箭效果和头颅身份。Alt 请求完整物品，Ctrl 由实体路径处理。</p>
 	 */
 	private static void handlePickFrameItem(ServerPlayer player, PickRequest options, int entityId, boolean includeNbt) {
 
@@ -257,15 +257,7 @@ public final class ServerPickService {
 			return;
 		}
 
-		ItemStack stack;
-
-		if (includeNbt && config.allowIncludeData) {
-			// 带 NBT：框内物品的完整副本（保留自定义名称、附魔、组件等）
-			stack = displayed.copy();
-		} else {
-			// 普通提取：只取物品本身，不带框内的 NBT / 组件
-			stack = new ItemStack(displayed.getItem());
-		}
+		ItemStack stack = frameStack(displayed, player.hasInfiniteMaterials(), includeNbt, config.allowIncludeData);
 
 		if (stack.isEmpty()) {
 			report(player, options, "unavailable");
@@ -273,6 +265,20 @@ public final class ServerPickService {
 		}
 
 		give(player, options, stack);
+	}
+
+	/** 普通中键只复制决定物品变种的组件，避免连带复制名称、附魔等无关数据。 */
+	static ItemStack frameStack(ItemStack displayed, boolean creative, boolean full, boolean allowData) {
+		if (full && allowData) return displayed.copy();
+		ItemStack result = new ItemStack(displayed.getItem());
+		if (!creative || !allowData) return result;
+		if (displayed.getItem() == Items.PLAYER_HEAD) {
+			result.copyFrom(DataComponents.PROFILE, displayed);
+		} else if (displayed.getItem() == Items.TIPPED_ARROW) {
+			result.copyFrom(DataComponents.POTION_CONTENTS, displayed);
+			result.copyFrom(DataComponents.POTION_DURATION_SCALE, displayed);
+		}
+		return result;
 	}
 
 	/**

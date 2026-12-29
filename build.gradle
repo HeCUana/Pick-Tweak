@@ -88,3 +88,12 @@ tasks.register('smokeReleaseJar', JavaExec) {
     systemProperty 'picktweak.releaseJar', file(candidate).canonicalPath
     systemProperty 'picktweak.expectedMinecraft', project.minecraft_version
 }
+
+// Frame regression fixtures bind components in a separate JVM.
+tasks.register('frameTest', JavaExec) {
+    group = 'verification'
+    dependsOn testClasses
+    def candidate = providers.gradleProperty('releaseJar').getOrElse("build/libs/picktweak-${project.version}.jar")
+    classpath = files(candidate) + sourceSets.test.output + configurations.testRuntimeClasspath
+    mainClass = 'fi.dy.masa.picktweak.net.FrameTest'
+}

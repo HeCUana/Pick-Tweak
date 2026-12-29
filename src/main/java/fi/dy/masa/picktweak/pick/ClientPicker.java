@@ -105,7 +105,7 @@ public final class ClientPicker {
 			Entity entity = entityResult.getEntity();
 
 			// 物品展示框：
-			//   普通中键 → 框内物品（干净副本，不带 NBT）
+			//   普通中键 → 框内物品（创造模式保留箭药效和玩家头颅资料）
 			//   Ctrl     → 展示框实体本身 + NBT（entity_data 完整保留框内物品）
 			//   Alt      → 框内物品 + NBT（完整副本）
 			if (entity instanceof ItemFrame frame && !frame.getItem().isEmpty()) {
