@@ -37,9 +37,30 @@ public class SmokeTest {
 		}
 	}
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws Exception {
 		net.minecraft.SharedConstants.setVersion(net.minecraft.DetectedVersion.BUILT_IN);
 		Bootstrap.bootStrap();
+		String expected = System.getProperty("picktweak.expectedMinecraft");
+		if (expected != null) {
+			String actual = net.minecraft.DetectedVersion.tryDetectVersion().id();
+			check("Minecraft runtime", expected.equals(actual), actual);
+			var source = ToolPicker.class.getProtectionDomain().getCodeSource().getLocation();
+			check("release JAR loaded", java.nio.file.Files.isSameFile(java.nio.file.Path.of(source.toURI()),
+					java.nio.file.Path.of(System.getProperty("picktweak.releaseJar"))), source.toString());
+			var hook = net.minecraft.client.Minecraft.class.getDeclaredMethod("pickBlockOrEntity");
+			check("middle click injection target", hook.getReturnType() == void.class, hook.toString());
+			try (var jar = new java.util.jar.JarFile(System.getProperty("picktweak.releaseJar"))) {
+				var descriptor = com.google.gson.JsonParser.parseString(new String(
+						jar.getInputStream(jar.getJarEntry("fabric.mod.json")).readAllBytes(),
+						java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+				var range = net.fabricmc.loader.api.metadata.version.VersionPredicate.parse(
+						descriptor.getAsJsonObject("depends").get("minecraft").getAsString());
+				for (String v : List.of("26.3", "26.4", "26.4.1", "26.4.2", "26.5", "27.1")) {
+					check("Fabric version predicate " + v,
+							range.test(net.fabricmc.loader.api.Version.parse(v)) == v.startsWith("26.4"), v);
+				}
+			}
+		}
 		boolean locksOk = true;
 		for (int mask = 0; mask < 512; mask++) {
 			for (int selected = 0; selected < 9; selected++) {

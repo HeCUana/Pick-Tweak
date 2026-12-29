@@ -1,4 +1,13 @@
-适用于 **Minecraft Java 版 26.3 · Fabric · Java 25**。
+**请按 Minecraft 版本选择一个 JAR，两个版本不能同时安装。** 两个版本均使用 Fabric 和 Java 25。
+
+| Minecraft Java 版 | 下载并放入 mods 文件夹 | 测试使用的 Fabric API | 可选 MaLiLib |
+| --- | --- | --- | --- |
+| 26.3 | [picktweak-1.0.8.jar](https://github.com/HeCUana/Pick-Tweak/releases/download/v1.0.8/picktweak-1.0.8.jar) | 0.165.2+26.3 | 0.30.2 |
+| 26.4、26.4.1 | [picktweak-1.0.8-mc26.4.jar](https://github.com/HeCUana/Pick-Tweak/releases/download/v1.0.8/picktweak-1.0.8-mc26.4.jar) | 0.170.1+26.4.1 | 0.31.2 |
+
+### 26.4 系列适配
+
+26.4 和 26.4.1 共用同一个文件，模组内部版本为 `1.0.8+26.4`。发布前使用同一份 JAR 在两个版本上运行冒烟测试，覆盖中键注入目标、快捷栏锁定和网络请求编解码。尚未进行游戏内联机实测。后续 26.4.x 补丁版允许加载，兼容性需在发布后验证。
 
 ### 拾取与快捷栏
 
@@ -16,9 +25,11 @@
 
 ### 安装与兼容性
 
-下载 **picktweak-1.0.8.jar**，替换 mods 文件夹中的旧版，并保留 Fabric API。需要配置界面和自定义热键时请安装 MaLiLib。带有 `-sources` 的文件是源码包。
+使用 Fabric Loader 0.20.1 或更高版本。请按上表替换旧版模组，并安装与游戏版本匹配的 Fabric API。需要配置界面和自定义热键时请安装 MaLiLib。带有 `-sources` 的文件是源码包。
 
 建议客户端与服务端同步更新。连接旧版 Pick Tweak 服务端时，启用快捷栏锁定会取消扩展拾取，以保护锁定物品。旧版服务端也无法返回新版拾取结果。
+
+GitHub 自动生成的 Source code 对应原始 26.3 标签。26.4 的完整工程请查看 [port/26-4 分支](https://github.com/HeCUana/Pick-Tweak/tree/port/26-4)，Java 源码见 `picktweak-1.0.8-mc26.4-sources.jar`。
 
 ### 已知问题
 

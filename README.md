@@ -1,19 +1,19 @@
 # Pick Tweak
 
-当前版本 **1.0.7**，对应 Minecraft 26.3 / Fabric。
+当前版本 **1.0.8+26.4**，对应 Minecraft 26.4.x / Fabric。
 
 这个模组围绕中键拾取做文章。隔着距离就能拾方块和实体；按 Ctrl 时把实体数据或方块实体 NBT 写进物品，按 Alt 时写方块状态。V 键复制目标 ID，G 键帮你挑工具或武器。另外几件小事也顺手做了：火给打火石，刷怪笼带上 NBT，下落中的方块给落地后的方块，瞄太阳或月亮时循环光源等级。拾取结果由服务端算，客户端可以选装 MaLiLib 来开配置面板和改键。
 
 ## 依赖
 
-- Minecraft 26.3、Fabric Loader ≥ 0.20.1、Fabric API 0.165.2+26.3、Java 25
-- MaLiLib 0.30.2：客户端推荐，不是必需。装了才有 K 键配置面板和热键改键；不装就用默认配置，V / G 用默认键。服务端不用装 MaLiLib。
-- Mod Menu 21.0.0（可选）：在模组列表里多一个「配置」按钮，面板本身还是 MaLiLib 的。
+- Minecraft 26.4.x、Fabric Loader ≥ 0.20.1、Fabric API 0.170.1+26.4.1、Java 25
+- MaLiLib 0.31.2：客户端推荐，不是必需。装了才有 K 键配置面板和热键改键；不装就用默认配置，V / G 用默认键。服务端不用装 MaLiLib。
+- Mod Menu 22.0.0-rc.3（可选）：在模组列表里多一个「配置」按钮，面板本身还是 MaLiLib 的。
 - Litematica（可选，能接管它的拾取快捷键）、Axiom（可选，有共存模式）。
 
 ## 安装
 
-服务端和客户端都放 `picktweak-1.0.7.jar`；客户端可以再装 MaLiLib 和 Mod Menu。
+服务端和客户端都放 `picktweak-1.0.8-mc26.4.jar`；客户端可以再装 MaLiLib 和 Mod Menu。
 
 服务端管权威拾取：校验距离、算 NBT 和状态、发物品。客户端管输入和界面，也管不需要服务端的那部分，比如 ID / NBT / 状态复制、创造物品栏注入。
 
@@ -103,7 +103,7 @@ Axiom 也会往中键拾取里加自己的逻辑（编辑器拾取、builder 工
 ## 构建
 
 ```bash
-./gradlew build     # 产物：build/libs/picktweak-1.0.7.jar
+./gradlew build     # 产物：build/libs/picktweak-1.0.8+26.4.jar
 ./gradlew smoke     # 冒烟测试，不启动游戏
 ```
 
