@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/pick-behavior-26-3
     tags:
       - "v*"
   pull_request:
@@ -17,6 +18,8 @@ permissions:
 jobs:
   build:
     name: Build and smoke test
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -102,3 +105,35 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/*.jar
+
+  publish-108:
+    name: Publish Pick Tweak v1.0.8 from the fix branch
+    needs: build
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/fix/pick-behavior-26-3' &&
+      needs.build.outputs.version == '1.0.8' &&
+      github.event.head_commit.message == 'Release Pick Tweak v1.0.8 for Fabric 26.3'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: picktweak-v1.0.8-jars
+          path: dist
+      - name: Publish verified JARs and Chinese release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.0.8" >/dev/null 2>&1; then
+            echo "Tag v1.0.8 already exists. Stopping."
+            exit 1
+          fi
+          test -s dist/picktweak-1.0.8.jar
+          test -s dist/picktweak-1.0.8-sources.jar
+          gh release create v1.0.8 --target "$GITHUB_SHA" --title "Pick Tweak v1.0.8 · Fabric 26.3" --notes-file RELEASE-1.0.8.md dist/picktweak-1.0.8.jar dist/picktweak-1.0.8-sources.jar
