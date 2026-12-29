@@ -26,6 +26,10 @@ public final class ClientRaycast {
 
 	/** 按给定距离射线，返回命中的方块或实体（没命中时类型为 MISS）。 */
 	public static HitResult pick(Minecraft mc, double range) {
+		return resolveHit(mc, range, true);
+	}
+
+	public static HitResult resolveHit(Minecraft mc, double range, boolean fluids) {
 		Entity camera = mc.getCameraEntity();
 		if (camera == null || mc.level == null || range <= 0.0D) {
 			return null;
@@ -39,7 +43,7 @@ public final class ClientRaycast {
 			// 分别计算实体遮挡与流体命中：流体可作为桶拾取目标，但不能像实体碰撞方块一样
 			// 把水中的生物挡在后面。实体只需要被「实心方块」遮挡，不应被水面遮挡。
 			HitResult solidBlockHit = camera.pick(range, partialTicks, false);
-			HitResult fluidAwareBlockHit = camera.pick(range, partialTicks, true);
+			HitResult fluidAwareBlockHit = fluids ? camera.pick(range, partialTicks, true) : solidBlockHit;
 			double solidBlockDistanceSq = solidBlockHit.getType() == HitResult.Type.BLOCK
 					? solidBlockHit.getLocation().distanceToSqr(from) : Double.POSITIVE_INFINITY;
 

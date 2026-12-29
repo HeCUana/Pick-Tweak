@@ -88,7 +88,6 @@ public final class PbpCommands {
 		}
 
 		if (ToolPicker.requestGive(mc, Configs.toolPicker, normalized, weapon)) {
-			source.sendFeedback(Component.translatable("picktweak.command.given", normalized));
 			return 1;
 		}
 

@@ -6,6 +6,7 @@ import fi.dy.masa.picktweak.config.Configs;
 import fi.dy.masa.picktweak.config.MaliOptions;
 import fi.dy.masa.picktweak.net.ItemStackParser;
 import fi.dy.masa.picktweak.net.PbpPayloads;
+import fi.dy.masa.picktweak.net.HotbarPolicy;
 import fi.dy.masa.picktweak.net.PbpOverrides;
 import fi.dy.masa.picktweak.net.PbpServerConfig;
 import fi.dy.masa.picktweak.tool.ToolPicker;
@@ -36,9 +37,58 @@ public class SmokeTest {
 		}
 	}
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws Exception {
 		net.minecraft.SharedConstants.setVersion(net.minecraft.DetectedVersion.BUILT_IN);
 		Bootstrap.bootStrap();
+		String expected = System.getProperty("picktweak.expectedMinecraft");
+		if (expected != null) {
+			String actual = net.minecraft.DetectedVersion.tryDetectVersion().id();
+			check("Minecraft runtime", expected.equals(actual), actual);
+			var source = ToolPicker.class.getProtectionDomain().getCodeSource().getLocation();
+			check("release JAR loaded", java.nio.file.Files.isSameFile(java.nio.file.Path.of(source.toURI()),
+					java.nio.file.Path.of(System.getProperty("picktweak.releaseJar"))), source.toString());
+			var hook = net.minecraft.client.Minecraft.class.getDeclaredMethod("pickBlockOrEntity");
+			check("middle click injection target", hook.getReturnType() == void.class, hook.toString());
+			try (var jar = new java.util.jar.JarFile(System.getProperty("picktweak.releaseJar"))) {
+				var descriptor = com.google.gson.JsonParser.parseString(new String(
+						jar.getInputStream(jar.getJarEntry("fabric.mod.json")).readAllBytes(),
+						java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+				var range = net.fabricmc.loader.api.metadata.version.VersionPredicate.parse(
+						descriptor.getAsJsonObject("depends").get("minecraft").getAsString());
+				for (String v : List.of("26.3", "26.4", "26.4.1", "26.4.2", "26.5", "27.1")) {
+					check("Fabric version predicate " + v,
+							range.test(net.fabricmc.loader.api.Version.parse(v)) == v.startsWith("26.4"), v);
+				}
+			}
+		}
+		boolean locksOk = true;
+		for (int mask = 0; mask < 512; mask++) {
+			for (int selected = 0; selected < 9; selected++) {
+				int target = HotbarPolicy.target(mask, selected, i -> false, true);
+				locksOk &= mask == 511 ? target == -1 : target >= 0 && target < 9 && (mask & (1 << target)) == 0;
+				locksOk &= HotbarPolicy.target(mask, selected, i -> false, false) == -1;
+				int empty = HotbarPolicy.target(mask, selected, i -> i == 4, false);
+				locksOk &= empty == ((mask & 16) == 0 ? 4 : -1);
+			}
+			locksOk &= !HotbarPolicy.locked(mask, 32);
+		}
+		check("hotbar lock masks", locksOk, "512 masks x 9 selections");
+
+		for (var action : List.<net.minecraft.network.protocol.common.custom.CustomPacketPayload>of(
+				new PbpPayloads.PickBlock(net.minecraft.core.BlockPos.ZERO, true, false, true),
+				new PbpPayloads.PickEntity(17, false), new PbpPayloads.PickFrameItem(24, true),
+				new PbpPayloads.PickCelestial("moon"), new PbpPayloads.GiveTool("{}"))) {
+			var buf = new net.minecraft.network.RegistryFriendlyByteBuf(
+					io.netty.buffer.Unpooled.buffer(), net.minecraft.core.RegistryAccess.EMPTY);
+			try {
+				var original = new PbpPayloads.PickRequest(341, false, true, action);
+				PbpPayloads.PickRequest.CODEC.encode(buf, original);
+				check("pick request round trip", original.equals(PbpPayloads.PickRequest.CODEC.decode(buf))
+						&& !buf.isReadable(), action.type().id().toString());
+			} finally {
+				buf.release();
+			}
+		}
 
 		// 1. 配置：默认值（不依赖 MaLiLib） + MaLiLib 选项同步 + 运行时快照
 		Configs.installDefaults();

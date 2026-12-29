@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - port/26-4
     tags:
       - "v*"
   pull_request:
@@ -17,6 +18,8 @@ permissions:
 jobs:
   build:
     name: Build and smoke test
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -59,6 +62,16 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "main_jar=$MAIN_JAR" >> "$GITHUB_OUTPUT"
           echo "sources_jar=$SOURCES_JAR" >> "$GITHUB_OUTPUT"
+
+      - name: Test the exact release JAR on both 26.4 runtimes
+        run: |
+          set -euo pipefail
+          candidate="$GITHUB_WORKSPACE/${{ steps.verify.outputs.main_jar }}"
+          sha256sum "$candidate" > "$RUNNER_TEMP/picktweak.sha256"
+          for mc in 26.4 26.4.1; do
+            ./gradlew --no-daemon smokeReleaseJar frameTest -Pminecraft_version="$mc" -PreleaseJar="$candidate"
+            sha256sum --check "$RUNNER_TEMP/picktweak.sha256"
+          done
 
       - name: Upload build outputs
         uses: actions/upload-artifact@v4
