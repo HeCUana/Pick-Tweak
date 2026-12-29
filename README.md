@@ -1,51 +1,63 @@
 # Pick Tweak
 
-当前版本 **1.0.9**，对应 Minecraft 26.4.x / Fabric。
+在 Minecraft Java 版中用中键远距离拾取方块、实体和展示框内的物品。按 **V** 复制目标 ID，按 **G** 选择工具或武器，按 **K** 打开配置面板（需要 MaLiLib）。
 
-这个模组围绕中键拾取做文章。隔着距离就能拾方块和实体；按 Ctrl 时把实体数据或方块实体 NBT 写进物品，按 Alt 时写方块状态。V 键复制目标 ID，G 键帮你挑工具或武器。另外几件小事也顺手做了：火给打火石，刷怪笼带上 NBT，下落中的方块给落地后的方块，瞄太阳或月亮时循环光源等级。拾取结果由服务端算，客户端可以选装 MaLiLib 来开配置面板和改键。
+## 下载与安装
 
-## 依赖
+**[最新发布 v1.0.9](https://github.com/HeCUana/Pick-Tweak/releases/tag/v1.0.9)** · Fabric · Java 25 · Fabric Loader 0.20.1 或更高版本
 
-- Minecraft 26.4.x、Fabric Loader ≥ 0.20.1、Fabric API 0.170.1+26.4.1、Java 25
-- MaLiLib 0.31.2：客户端推荐，不是必需。装了才有 K 键配置面板和热键改键；不装就用默认配置，V / G 用默认键。服务端不用装 MaLiLib。
-- Mod Menu 22.0.0-rc.3（可选）：在模组列表里多一个「配置」按钮，面板本身还是 MaLiLib 的。
-- Litematica（可选，能接管它的拾取快捷键）、Axiom（可选，有共存模式）。
+按游戏版本选择一个 JAR。26.4 和 26.4.1 共用同一个文件。26.3 使用独立文件。
 
-## 安装
+| Minecraft | 下载模组 | 测试使用的 Fabric API | MaLiLib（可选） | Mod Menu（可选） |
+| --- | --- | --- | --- | --- |
+| 26.3 | [picktweak-1.0.9-mc26.3.jar](https://github.com/HeCUana/Pick-Tweak/releases/download/v1.0.9/picktweak-1.0.9-mc26.3.jar) | 0.165.2+26.3 | 0.30.2 | 21.0.0 |
+| 26.4、26.4.1 | [picktweak-1.0.9-mc26.4.jar](https://github.com/HeCUana/Pick-Tweak/releases/download/v1.0.9/picktweak-1.0.9-mc26.4.jar) | 0.170.1+26.4.1 | 0.31.2 | 22.0.0-rc.3 |
 
-服务端和客户端都放 `picktweak-1.0.9-mc26.4.jar`；客户端可以再装 MaLiLib 和 Mod Menu。
+1. 安装 Fabric Loader 和对应版本的 Fabric API。
+2. 删除旧版和测试版 Pick Tweak，把上表中匹配的 JAR 放进 `mods`。带 `-sources.jar` 的文件仅供开发使用。
+3. 单人游戏只需安装在客户端。多人游戏请在客户端和服务端安装对应版本，才能使用远距离拾取等扩展功能。
+4. 需要修改配置或热键时，在客户端安装 MaLiLib。另装 Mod Menu 后可以从模组列表进入配置面板。
 
-服务端管权威拾取：校验距离、算 NBT 和状态、发物品。客户端管输入和界面，也管不需要服务端的那部分，比如 ID / NBT / 状态复制、创造物品栏注入。
+如果服务器没有安装 Pick Tweak，中键拾取按原版处理。客户端仍可复制 ID，也能按配置复制 NBT 和方块状态。拾取太阳、月亮及使用 `/pbp` 命令需要服务端支持。
 
-如果只装客户端、服务端没装这个模组，中键拾取就完全走原版。客户端不会自己造物品，不会出现假物品。Ctrl / Alt 还能往剪贴板复制 NBT 和状态，但不产生物品。太阳和月亮拾取、`/pbp give`、`/pbp reload` 都要服务端装了本模组才能用。
+## v1.0.9 · 创造模式展示框拾取
 
-## 快捷键
+对准装有物品的普通展示框或发光展示框，按下中键即可取出物品的副本。服务端默认允许携带数据（`allowIncludeData = true`）。
 
-装了 MaLiLib，可以在面板（K 键）的「热键」页改下面这些，表格里是默认值；不装 MaLiLib 时 V / G 用默认键，中键还是原版的「拾取」，改键在原版控制项里。
+| 操作 | 拾取结果 |
+| --- | --- |
+| 中键 | 取框内物品。药水箭保留药水效果和持续时间倍率，玩家头颅保留已有的 UUID、名称和皮肤资料。自定义物品名等额外数据会被移除。 |
+| Alt + 中键 | 取框内物品的完整副本，保留自定义名称、附魔等组件。 |
+| Ctrl + 中键 | 取展示框本身，保留框内物品、旋转等实体数据。 |
 
-| 按键 | 作用 |
-|---|---|
-| 中键 | 远距离拾方块 / 实体。生物默认给头颅，其他给刷怪蛋或原版拾取物，展示框和画作给本体物品；框里有东西的展示框改成取框里那件物品（创造模式保留药水箭效果和玩家头颅资料） |
-| Ctrl + 中键 | 把目标数据写进物品，带 NBT 的物品会在名字下面多一行紫色 `+NBT`。方块给方块实体 NBT；实体给刷怪蛋 / 盔甲架 / 展示框加 `entity_data`，画作加 `painting_variant`，放下能还原状态。要同时复制到剪贴板，得开 `blockPickerCopyNbt`（默认关） |
-| Alt + 中键 | 把方块状态写进物品的 `block_state` 组件（放下能还原朝向、点亮状态），物品名下面显示紫色 `+State`。状态文本（比如 `facing=north,half=top`）会复制到剪贴板，开关是 `blockPickerCopyState`（默认开） |
-| 展示框 + Ctrl / Alt | Ctrl 取展示框实体本身加 `entity_data`（框里的物品、旋转、隐形都在）；Alt 取框里的物品加完整 NBT；创造模式普通中键仅保留药水箭效果和玩家头颅资料，需允许 allowIncludeData |
-| Ctrl + Alt + 中键 | 方块实体 NBT 和方块状态一起写 |
-| V | 把目标 ID 复制到聊天栏和剪贴板；按住 Ctrl 改成 NBT |
-| G | 拾取最合适的工具或武器 |
-| K | 打开配置面板（要 MaLiLib） |
-| Ctrl + 数字键（聊天框里） | 把对应快捷栏物品的 ID 写进输入框，1 到 0 每个槽都能单独改键 |
+如果头颅只有 UUID，皮肤能否显示仍取决于游戏能否解析该玩家资料。服务端关闭 `allowIncludeData` 后，拾取时不会保留上述附加数据。本次修复仅针对创造模式，生存模式和锻造模板的拾取逻辑保持不变。
 
-Ctrl / Alt 复制完的聊天提示默认关，想开就在面板「区块拾取」里打开 `blockPickerCopyNbtChatFeedback` / `blockPickerCopyStateChatFeedback`，`showCopiedNbt` 的美化 NBT 输出也归 Ctrl 那个提示开关管。
+## 默认快捷键
 
-中键复制默认不写剪贴板：Ctrl 还是会往物品上写 NBT 并显示 `+NBT`，只是不复制，要复制得自己开 `blockPickerCopyNbt`。
+在游戏的「控制」中调整原版拾取键。安装 MaLiLib 后，可在 **K → 热键** 中修改模组快捷键。
 
-另外，几种目标给的东西不太一样：
+| 操作 | 作用 |
+| --- | --- |
+| 中键 | 拾取方块或实体。支持头颅的生物可优先取得头颅，其他目标按类型取得刷怪蛋或对应物品。 |
+| Ctrl + 中键 | 携带方块实体或实体数据。开启 `blockPickerCopyNbt` 后还会把 NBT 复制到剪贴板。 |
+| Alt + 中键 | 携带方块状态，如朝向、上下半部。默认将状态文本复制到剪贴板，可用 `blockPickerCopyState` 关闭。 |
+| Ctrl + Alt + 中键 | 同时携带方块实体 NBT 和方块状态。 |
+| V | 显示目标 ID，按配置复制到剪贴板。按住 Ctrl 可临时切换 NBT 输出。 |
+| G | 根据方块选择工具，或根据实体选择武器。 |
+| K | 打开 MaLiLib 配置面板。 |
+| 聊天框内 Ctrl + 数字键 | 将对应槽位的物品 ID 插入输入框。 |
 
-- 普通火和灵魂火给打火石；下落中的方块给落地后的方块物品，Ctrl 时带上方块状态。
-- 刷怪笼（普通和试炼）给刷怪笼物品，并带上刷怪笼的方块实体 NBT（生物类型等，受服务端 `allowIncludeData` 约束）。
-- 瞄太阳 / 月亮要服务端装了本模组。默认发光源方块（`sunItem` / `moonItem` 默认都是 `minecraft:light`）。如果主手或副手正拿着光源方块，每次拾取把光照等级往下调一格，0 到 15 循环（15 之后回到 0），聊天栏会报当前等级。
-- 射线拾取会优先选择水中的可拾取生物；水面不再遮挡生物目标。流体拾取成桶默认关闭。客户端 `blockPickerPickFluids` 会随中键请求发送；服务端 `pickFluids` 是管理员侧许可。创造模式只需开启客户端选项即可把水 / 岩浆 / 粉雪拾取成对应桶；生存模式还需服务端 `pickFluids` 许可，并且背包已有对应桶，或服务端开启 `giveInSurvival` 才会凭空发放。
-- 玩家给带皮肤数据的玩家头颅。`picktweak-overrides.json` 支持 ID、`ID[组件=JSON]` 和完整物品 JSON / SNBT，NBT 可以完全自己定，两端都生效。
+复制 NBT 和状态的聊天提示默认关闭。可在「区块拾取」里开启 `blockPickerCopyNbtChatFeedback` 和 `blockPickerCopyStateChatFeedback`。
+
+## 特殊目标与背包
+
+- **流体**：默认关闭流体拾取，水面不会遮挡水中的可拾取生物。创造模式开启 `blockPickerPickFluids` 后，可拾取水桶、岩浆桶和粉雪桶。生存模式还需服务端允许 `pickFluids`，默认只能切换到背包中已有的桶。
+- **工具与容器**：优先使用背包里可直接使用的工具。开启容器搜索后，如果合适的工具只在潜影盒或收纳袋内，会提示容器所在槽位。
+- **快捷栏锁定**：拾取会避开锁定槽位。连接不支持槽位锁定的旧版 Pick Tweak 服务端时，启用锁定会取消扩展拾取。
+- **火与下落方块**：火和灵魂火对应打火石，下落中的方块对应落地后的方块物品。
+- **刷怪笼**：普通刷怪笼和试炼刷怪笼可携带方块实体数据，受 `allowIncludeData` 限制。
+- **太阳与月亮**：默认取得光源方块。主手或副手持有光源方块时，每次拾取将亮度提高一级，15 后回到 0。
+- **玩家**：直接拾取玩家时会尝试生成带有对应皮肤资料的头颅。
 
 ## 与 Axiom 共存
 
@@ -76,7 +88,7 @@ Axiom 也会往中键拾取里加自己的逻辑（编辑器拾取、builder 工
 
 工具类型：`pickaxe`、`axe`、`shovel`、`hoe`、`sword`、`shears`、`bucket`、`fishing_rod`、`brush`；武器类型：`sword`、`axe`、`bow`、`crossbow`、`trident`、`mace`。
 
-两个命令都要服务端装了本模组。服务端没装时命令不可用，会静默返回，不写提示，也不在本地生成物品。服务端装了但请求被拒（`allowClientGive` 关着或者不是 OP），会有提示。
+上述命令都要服务端装了本模组。服务端没装时命令不可用，会静默返回，不写提示，也不在本地生成物品。服务端装了但请求被拒（`allowClientGive` 关着或者不是 OP），会有提示。
 
 ## 配置
 
@@ -90,23 +102,41 @@ Axiom 也会往中键拾取里加自己的逻辑（编辑器拾取、builder 工
 
 ## 服务端安全默认值
 
-服务端默认按防刷物品来配，专用服务器要放开就自己调：
+以下选项位于 `config/picktweak-server.json`。
 
 - `allowClientGive = false`：默认拒绝客户端发来的工具 / 武器发放请求
 - `giveInSurvival = false`：生存模式不凭空发新物品，只切到背包里已有的同类物品
 - GiveTool 和 reload 默认要 OP：`requireOpForGive` / `requireOpForReload` 默认 `true`，非 OP 的请求会被拒绝
-- 每玩家限流 `rateLimitPerSecond` 默认 `20`，可配 1~200；超过速率的请求直接丢掉
+- 每玩家限流 `rateLimitPerSecond` 默认 `20`，可配 1~200；超出速率时拒绝请求，开启拾取反馈后会显示提示
 - 最大拾取距离 `maxPickDistance` / `maxEntityPickDistance` 默认 100，可配 1~512；附魔等级上限 `maxEnchantLevel` 默认 255，这些都能改
 
-单人游戏或者自己信得过的服务器，确认后再打开 `allowClientGive` / `giveInSurvival`。
+单人创造模式下，G 键可以在本地生成工具或武器。多人服务器仍按服务端权限处理发放请求。
 
-## 构建
+## 源码与构建
+
+使用 JDK 25。请先切换到对应分支，再运行 Gradle。GitHub 的 `v1.0.9` 标签及自动生成的 Source code 压缩包对应 26.3。
+
+| 游戏版本 | 源码分支 | 切换命令 |
+| --- | --- | --- |
+| 26.3 | [fix/pick-behavior-26-3](https://github.com/HeCUana/Pick-Tweak/tree/fix/pick-behavior-26-3) | `git switch fix/pick-behavior-26-3` |
+| 26.4、26.4.1 | [port/26-4](https://github.com/HeCUana/Pick-Tweak/tree/port/26-4) | `git switch port/26-4` |
+
+当前分支用于 Minecraft 26.4 和 26.4.1。
 
 ```bash
-./gradlew build     # 产物：build/libs/picktweak-1.0.9.jar
-./gradlew smoke     # 冒烟测试，不启动游戏
+# Linux / macOS
+bash gradlew clean smoke build
+bash gradlew frameTest
 ```
+
+```powershell
+# Windows PowerShell
+.\gradlew.bat clean smoke build
+.\gradlew.bat frameTest
+```
+
+构建产物位于 `build/libs/`。两个分支本地构建的文件都叫 `picktweak-1.0.9.jar`，发布时会在文件名中标注游戏版本。运行 `frameTest` 前请先完成构建。
 
 ## 许可
 
-MIT
+[MIT](LICENSE)
