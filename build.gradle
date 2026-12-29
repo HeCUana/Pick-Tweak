@@ -78,3 +78,12 @@ tasks.named('test') {
 	// 冒烟测试是 main 方法而不是 JUnit 用例，没有发现测试时不算失败
 	failOnNoDiscoveredTests = false
 }
+
+// Frame regression fixtures bind components in a separate JVM.
+tasks.register('frameTest', JavaExec) {
+    group = 'verification'
+    dependsOn testClasses
+    def candidate = providers.gradleProperty('releaseJar').getOrElse("build/libs/picktweak-${project.version}.jar")
+    classpath = files(candidate) + sourceSets.test.output + configurations.testRuntimeClasspath
+    mainClass = 'fi.dy.masa.picktweak.net.FrameTest'
+}
